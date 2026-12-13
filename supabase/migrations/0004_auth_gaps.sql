@@ -11,13 +11,20 @@
 -- ---------------------------------------------------------------------------
 
 drop policy if exists "discussions author delete draft" on public.discussions;
+drop policy if exists "discussions author delete own" on public.discussions;
 
 create policy "discussions author delete own"
   on public.discussions for delete
   using (author_id = auth.uid() or public.is_admin());
 
-alter table public.reputation_events
-  add constraint reputation_events_dedupe unique (user_id, event_type, source_id);
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'reputation_events_dedupe') then
+    alter table public.reputation_events
+      add constraint reputation_events_dedupe unique (user_id, event_type, source_id);
+  end if;
+end
+$$;
 
 create or replace function public.award_reputation(
   p_user_id uuid,
