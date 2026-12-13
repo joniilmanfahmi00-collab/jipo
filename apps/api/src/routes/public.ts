@@ -9,7 +9,7 @@ import {
   listRepliesForSlug,
   listTags,
   searchDiscussions,
-} from '../database/repository';
+} from '../database/provider';
 import { decodeCursor, parseLimit, type CursorPayload } from '../lib/pagination';
 import { notFound, validationError } from '../lib/http';
 
@@ -17,11 +17,11 @@ export const publicRoutes = new Hono();
 
 publicRoutes.get('/health', (c) => c.text('ok'));
 
-publicRoutes.get('/categories', (c) => c.json({ data: listCategories() }));
+publicRoutes.get('/categories', async (c) => c.json({ data: await listCategories() }));
 
-publicRoutes.get('/tags', (c) => c.json({ data: listTags() }));
+publicRoutes.get('/tags', async (c) => c.json({ data: await listTags() }));
 
-publicRoutes.get('/discussions', (c) => {
+publicRoutes.get('/discussions', async (c) => {
   const limit = parseLimit(c.req.query('limit'));
   const cursorRaw = c.req.query('cursor');
 
@@ -31,7 +31,7 @@ publicRoutes.get('/discussions', (c) => {
     if (!cursor) return validationError(c, 'Cursor tidak valid');
   }
 
-  const { items, nextCursor } = listDiscussions({
+  const { items, nextCursor } = await listDiscussions({
     limit,
     cursor,
     category: c.req.query('category'),
@@ -42,31 +42,31 @@ publicRoutes.get('/discussions', (c) => {
   return c.json({ data: items, meta: { nextCursor } });
 });
 
-publicRoutes.get('/discussions/:slug', (c) => {
-  const discussion = getDiscussionBySlug(c.req.param('slug'));
+publicRoutes.get('/discussions/:slug', async (c) => {
+  const discussion = await getDiscussionBySlug(c.req.param('slug'));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
   return c.json({ data: discussion });
 });
 
-publicRoutes.get('/discussions/:slug/replies', (c) => {
-  const replies = listRepliesForSlug(c.req.param('slug'));
+publicRoutes.get('/discussions/:slug/replies', async (c) => {
+  const replies = await listRepliesForSlug(c.req.param('slug'));
   if (!replies) return notFound(c, 'Diskusi tidak ditemukan');
   return c.json({ data: replies });
 });
 
-publicRoutes.get('/members', (c) => {
+publicRoutes.get('/members', async (c) => {
   const limit = parseLimit(c.req.query('limit'), 20);
-  const members = listMembers(limit);
+  const members = await listMembers(limit);
   return c.json({ data: members, meta: { total: members.length } });
 });
 
-publicRoutes.get('/members/:username', (c) => {
-  const profile = getMemberProfile(c.req.param('username'));
+publicRoutes.get('/members/:username', async (c) => {
+  const profile = await getMemberProfile(c.req.param('username'));
   if (!profile) return notFound(c, 'Anggota tidak ditemukan');
   return c.json({ data: profile });
 });
 
-publicRoutes.get('/search', (c) => {
+publicRoutes.get('/search', async (c) => {
   const q = c.req.query('q')?.trim() ?? '';
   if (q.length < MIN_SEARCH_LENGTH) {
     return validationError(c, `Query pencarian minimal ${MIN_SEARCH_LENGTH} karakter`);
@@ -75,7 +75,7 @@ publicRoutes.get('/search', (c) => {
     return validationError(c, `Query pencarian maksimal ${MAX_SEARCH_LENGTH} karakter`);
   }
 
-  const results = searchDiscussions({
+  const results = await searchDiscussions({
     q,
     category: c.req.query('category'),
     tag: c.req.query('tag'),

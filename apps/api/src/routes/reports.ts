@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import type { AuthUser } from '@jipo/contracts';
-import { checkReportTarget, createReport, hasOpenReport } from '../database/repository';
+import { checkReportTarget, createReport, hasOpenReport } from '../database/provider';
 import { checkRateLimit } from '../lib/rate-limit';
 import { verifyTurnstile } from '../lib/turnstile';
 import { createReportSchema } from '../lib/validation';
-import { clientIp, requireAuth } from '../middleware/auth';
+import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
 import { conflict, notFound, rateLimited, validationError } from '../lib/http';
 
 export const reportRoutes = new Hono();
@@ -29,13 +29,13 @@ reportRoutes.post('/reports', requireAuth, async (c) => {
   }
   const input = parsed.data;
 
-  const target = checkReportTarget(input.targetType, input.targetId, user);
+  const target = await checkReportTarget(input.targetType, input.targetId, user);
   if (!target.ok || !target.snapshot) {
     // 404 agar tidak membocorkan keberadaan konten tersembunyi/draft.
     return notFound(c, 'Konten tidak ditemukan');
   }
 
-  if (hasOpenReport(user.id, input.targetType, input.targetId)) {
+  if (await hasOpenReport(user.id, input.targetType, input.targetId)) {
     return conflict(c, 'Laporan untuk konten ini sudah ada dan sedang ditinjau');
   }
 
@@ -44,13 +44,14 @@ reportRoutes.post('/reports', requireAuth, async (c) => {
     return validationError(c, 'Verifikasi anti-bot gagal. Coba lagi');
   }
 
-  const record = createReport({
+  const record = await createReport({
     reporterUserId: user.id,
     targetType: input.targetType,
     targetId: input.targetId,
     targetSnapshot: target.snapshot,
     reasonCode: input.reasonCode,
     details: input.details ?? null,
+    token: getBearerToken(c) ?? undefined,
   });
 
   return c.json(

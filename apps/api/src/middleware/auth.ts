@@ -2,6 +2,7 @@ import type { Context, Next } from 'hono';
 import type { AuthUser } from '@jipo/contracts';
 import { verifySessionToken } from '../lib/tokens';
 import { apiError } from '../lib/http';
+import { getAnonClient, useSupabase, verifySupabaseToken } from '../lib/supabase';
 
 declare module 'hono' {
   interface ContextVariableMap {
@@ -15,6 +16,10 @@ function bearerToken(c: Context): string | null {
   const [scheme, token] = header.split(' ');
   if (scheme?.toLowerCase() !== 'bearer' || !token) return null;
   return token;
+}
+
+export function getBearerToken(c: Context): string | null {
+  return bearerToken(c);
 }
 
 /** Mengisi `c.get('user')`; tidak menolak request anonim. */
@@ -91,6 +96,7 @@ export async function requireAdmin(c: Context, next: Next): Promise<Response | v
 async function authenticate(c: Context): Promise<AuthUser | null> {
   const token = bearerToken(c);
   if (!token) return null;
+  if (useSupabase()) return authenticateSupabase(token);
   const payload = await verifySessionToken(token);
   if (!payload) return null;
   return {
@@ -99,6 +105,27 @@ async function authenticate(c: Context): Promise<AuthUser | null> {
     displayName: payload.displayName,
     role: payload.role,
   };
+}
+
+/**
+ * Provider Supabase: verifikasi via Auth API lalu ambil username/role
+ * kanonis dari `profiles` (sumber kebenaran role untuk moderator/admin).
+ */
+async function authenticateSupabase(token: string): Promise<AuthUser | null> {
+  const session = await verifySupabaseToken(token);
+  if (!session) return null;
+  try {
+    const { data, error } = await getAnonClient()
+      .from('profiles')
+      .select('id, username, display_name, role')
+      .eq('id', session.id)
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as { id: string; username: string; display_name: string; role: AuthUser['role'] };
+    return { id: row.id, username: row.username, displayName: row.display_name, role: row.role };
+  } catch {
+    return null;
+  }
 }
 
 export function clientIp(c: Context): string {

@@ -17,10 +17,10 @@ import {
   setAcceptedReply,
   setBookmark,
   tagsExist,
-  toDiscussionDetailOwned,
   updateDiscussion,
   updateReply,
-} from '../database/repository';
+} from '../database/provider';
+import { toDiscussionDetailOwned } from '../database/repository';
 import { checkRateLimit } from '../lib/rate-limit';
 import { verifyTurnstile } from '../lib/turnstile';
 import {
@@ -29,7 +29,7 @@ import {
   updateDiscussionSchema,
   updateReplySchema,
 } from '../lib/validation';
-import { clientIp, requireAuth } from '../middleware/auth';
+import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
 import { forbidden, notFound, rateLimited, unauthorized, validationError } from '../lib/http';
 
 export const writeRoutes = new Hono();
@@ -50,6 +50,10 @@ function paramId(c: Context, name: string): string | null {
   return value && value.length > 0 ? value : null;
 }
 
+function bearer(c: Context): string | undefined {
+  return getBearerToken(c) ?? undefined;
+}
+
 // ---------------------------------------------------------------------------
 // Discussions
 // ---------------------------------------------------------------------------
@@ -65,10 +69,10 @@ writeRoutes.post('/discussions', requireAuth, async (c) => {
   }
   const input = parsed.data;
 
-  if (!categoryExists(input.category)) {
+  if (!(await categoryExists(input.category))) {
     return validationError(c, 'Kategori tidak dikenal');
   }
-  const unknownTag = tagsExist(input.tags);
+  const unknownTag = await tagsExist(input.tags);
   if (unknownTag) {
     return validationError(c, `Tag tidak dikenal: ${unknownTag}`);
   }
@@ -78,23 +82,24 @@ writeRoutes.post('/discussions', requireAuth, async (c) => {
     return validationError(c, 'Verifikasi anti-bot gagal. Coba lagi');
   }
 
-  const record = createDiscussion({
+  const record = await createDiscussion({
     authorUsername: user.username,
     title: input.title,
     categorySlug: input.category,
     tagSlugs: input.tags,
     body: input.body,
     status: input.status,
+    token: bearer(c),
   });
 
   return c.json({ data: toDiscussionDetailOwned(record) }, 201);
 });
 
-writeRoutes.get('/discussions/id/:id', requireAuth, (c) => {
+writeRoutes.get('/discussions/id/:id', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getVisibleDiscussion(id, user);
+  const discussion = await getVisibleDiscussion(id, user, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
   return c.json({ data: toDiscussionDetailOwned(discussion) });
 });
@@ -106,10 +111,10 @@ writeRoutes.patch('/discussions/:id', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getDiscussionById(id);
+  const discussion = await getDiscussionById(id, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
 
-  const check = canEditDiscussion(discussion, user);
+  const check = await canEditDiscussion(discussion, user);
   if (!check.ok) return forbidden(c, check.reason ?? 'Tidak punya izin');
 
   const parsed = updateDiscussionSchema.safeParse(await c.req.json().catch(() => null));
@@ -118,11 +123,11 @@ writeRoutes.patch('/discussions/:id', requireAuth, async (c) => {
   }
   const input = parsed.data;
 
-  if (input.category !== undefined && !categoryExists(input.category)) {
+  if (input.category !== undefined && !(await categoryExists(input.category))) {
     return validationError(c, 'Kategori tidak dikenal');
   }
   if (input.tags !== undefined) {
-    const unknownTag = tagsExist(input.tags);
+    const unknownTag = await tagsExist(input.tags);
     if (unknownTag) return validationError(c, `Tag tidak dikenal: ${unknownTag}`);
   }
 
@@ -136,28 +141,32 @@ writeRoutes.patch('/discussions/:id', requireAuth, async (c) => {
     return forbidden(c, 'Status diskusi hanya dapat diubah moderator');
   }
 
-  const updated = updateDiscussion(discussion.id, {
-    ...(input.title !== undefined ? { title: input.title } : {}),
-    ...(input.body !== undefined ? { body: input.body } : {}),
-    ...(input.category !== undefined ? { categorySlug: input.category } : {}),
-    ...(input.tags !== undefined ? { tagSlugs: input.tags } : {}),
-    ...(input.status !== undefined ? { status: input.status } : {}),
-  });
+  const updated = await updateDiscussion(
+    discussion.id,
+    {
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.body !== undefined ? { body: input.body } : {}),
+      ...(input.category !== undefined ? { categorySlug: input.category } : {}),
+      ...(input.tags !== undefined ? { tagSlugs: input.tags } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+    },
+    bearer(c),
+  );
   if (!updated) return notFound(c, 'Diskusi tidak ditemukan');
   return c.json({ data: toDiscussionDetailOwned(updated) });
 });
 
-writeRoutes.delete('/discussions/:id', requireAuth, (c) => {
+writeRoutes.delete('/discussions/:id', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getDiscussionById(id);
+  const discussion = await getDiscussionById(id, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
 
-  const check = canEditDiscussion(discussion, user);
+  const check = await canEditDiscussion(discussion, user);
   if (!check.ok) return forbidden(c, check.reason ?? 'Tidak punya izin');
 
-  deleteDiscussion(discussion.id);
+  await deleteDiscussion(discussion.id, bearer(c));
   return c.body(null, 204);
 });
 
@@ -172,7 +181,7 @@ writeRoutes.post('/discussions/:id/replies', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getDiscussionById(id);
+  const discussion = await getDiscussionById(id, bearer(c));
   if (!discussion || discussion.status === 'draft' || discussion.status === 'hidden') {
     return notFound(c, 'Diskusi tidak ditemukan');
   }
@@ -190,7 +199,7 @@ writeRoutes.post('/discussions/:id/replies', requireAuth, async (c) => {
     return validationError(c, 'Verifikasi anti-bot gagal. Coba lagi');
   }
 
-  const reply = createReply(discussion.id, user.username, parsed.data.body);
+  const reply = await createReply(discussion.id, user.username, parsed.data.body, bearer(c));
   return c.json(
     {
       data: {
@@ -215,9 +224,9 @@ writeRoutes.patch('/replies/:id', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Balasan tidak ditemukan');
-  const reply = getReplyById(id);
+  const reply = await getReplyById(id, bearer(c));
   if (!reply) return notFound(c, 'Balasan tidak ditemukan');
-  if (!canEditReply(reply, user))
+  if (!(await canEditReply(reply, user)))
     return forbidden(c, 'Hanya pemilik yang dapat mengubah balasan ini');
 
   const parsed = updateReplySchema.safeParse(await c.req.json().catch(() => null));
@@ -225,7 +234,7 @@ writeRoutes.patch('/replies/:id', requireAuth, async (c) => {
     return validationError(c, 'Balasan tidak valid', parsed.error.issues);
   }
 
-  const updated = updateReply(reply.id, parsed.data.body);
+  const updated = await updateReply(reply.id, parsed.data.body, bearer(c));
   if (!updated) return notFound(c, 'Balasan tidak ditemukan');
   return c.json({
     data: {
@@ -237,18 +246,18 @@ writeRoutes.patch('/replies/:id', requireAuth, async (c) => {
   });
 });
 
-writeRoutes.delete('/replies/:id', requireAuth, (c) => {
+writeRoutes.delete('/replies/:id', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Balasan tidak ditemukan');
-  const reply = getReplyById(id);
+  const reply = await getReplyById(id, bearer(c));
   if (!reply) return notFound(c, 'Balasan tidak ditemukan');
-  if (!canEditReply(reply, user)) {
+  if (!(await canEditReply(reply, user))) {
     return reply.authorUsername === user.username
       ? unauthorized(c, 'Sesi tidak valid')
       : forbidden(c, 'Hanya pemilik yang dapat menghapus balasan ini');
   }
-  deleteReply(reply.id);
+  await deleteReply(reply.id, bearer(c));
   return c.body(null, 204);
 });
 
@@ -260,17 +269,22 @@ writeRoutes.patch('/discussions/:id/accepted', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getDiscussionById(id);
+  const discussion = await getDiscussionById(id, bearer(c));
   if (!discussion || discussion.status === 'draft' || discussion.status === 'hidden') {
     return notFound(c, 'Diskusi tidak ditemukan');
   }
-  if (!canAcceptAnswer(discussion, user)) {
+  if (!(await canAcceptAnswer(discussion, user))) {
     return forbidden(c, 'Hanya pemilik diskusi atau moderator yang dapat menandai jawaban');
   }
 
   const parsed = (await c.req.json().catch(() => null)) as { replyId?: unknown } | null;
   const replyId = typeof parsed?.replyId === 'string' ? parsed.replyId : null;
-  const updated = setAcceptedReply(discussion.id, replyId === '' ? null : replyId, user.id);
+  const updated = await setAcceptedReply(
+    discussion.id,
+    replyId === '' ? null : replyId,
+    user.id,
+    bearer(c),
+  );
   if (replyId && !updated) {
     return validationError(
       c,
@@ -285,31 +299,31 @@ writeRoutes.patch('/discussions/:id/accepted', requireAuth, async (c) => {
 // Bookmarks (M4)
 // ---------------------------------------------------------------------------
 
-writeRoutes.put('/discussions/:id/bookmark', requireAuth, (c) => {
+writeRoutes.put('/discussions/:id/bookmark', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getVisibleDiscussion(id, user);
+  const discussion = await getVisibleDiscussion(id, user, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
-  setBookmark(user.id, discussion.id);
+  await setBookmark(user.id, discussion.id, bearer(c));
   return c.json({ data: { bookmarked: true } });
 });
 
-writeRoutes.delete('/discussions/:id/bookmark', requireAuth, (c) => {
+writeRoutes.delete('/discussions/:id/bookmark', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getVisibleDiscussion(id, user);
+  const discussion = await getVisibleDiscussion(id, user, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
-  removeBookmark(user.id, discussion.id);
+  await removeBookmark(user.id, discussion.id, bearer(c));
   return c.json({ data: { bookmarked: false } });
 });
 
-writeRoutes.get('/discussions/:id/bookmark', requireAuth, (c) => {
+writeRoutes.get('/discussions/:id/bookmark', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
   const id = paramId(c, 'id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const discussion = getVisibleDiscussion(id, user);
+  const discussion = await getVisibleDiscussion(id, user, bearer(c));
   if (!discussion) return notFound(c, 'Diskusi tidak ditemukan');
-  return c.json({ data: { bookmarked: hasBookmark(user.id, discussion.id) } });
+  return c.json({ data: { bookmarked: await hasBookmark(user.id, discussion.id, bearer(c)) } });
 });

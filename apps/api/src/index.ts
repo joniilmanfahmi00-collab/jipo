@@ -1,3 +1,7 @@
+import { loadApiEnv } from './lib/load-env';
+
+loadApiEnv();
+
 import { serve } from '@hono/node-server';
 import { app } from './app';
 

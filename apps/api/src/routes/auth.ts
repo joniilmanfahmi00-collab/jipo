@@ -5,20 +5,29 @@ import {
   createMember,
   findMemberByEmailOrUsername,
   getPasswordHash,
-  getSelfProfile,
   isEmailTaken,
   isUsernameTaken,
+} from '../database/repository';
+import {
+  getSelfProfile,
   listBookmarks,
   listOwnDiscussions,
   updateMemberProfile,
-} from '../database/repository';
+} from '../database/provider';
 import { hashPassword, verifyPassword } from '../lib/password';
 import { signSessionToken } from '../lib/tokens';
+import { getAnonClient, useSupabase, verifySupabaseToken } from '../lib/supabase';
 import { checkRateLimit } from '../lib/rate-limit';
 import { verifyTurnstile } from '../lib/turnstile';
 import { loginSchema, signupSchema, updateProfileSchema } from '../lib/validation';
-import { clientIp, requireAuth } from '../middleware/auth';
-import { conflict, rateLimited, unauthorized, validationError } from '../lib/http';
+import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
+import {
+  conflict,
+  internalError,
+  rateLimited,
+  unauthorized,
+  validationError,
+} from '../lib/http';
 
 export const authRoutes = new Hono();
 
@@ -33,6 +42,20 @@ function rateLimitOrReject(
     return { allowed: false, retryAfter };
   }
   return { allowed: true };
+}
+
+function toAuthUser(profile: {
+  id: string;
+  username: string;
+  displayName: string;
+  role: AuthUser['role'];
+}): AuthUser {
+  return {
+    id: profile.id,
+    username: profile.username,
+    displayName: profile.displayName,
+    role: profile.role,
+  };
 }
 
 authRoutes.post('/auth/signup', async (c) => {
@@ -51,21 +74,61 @@ authRoutes.post('/auth/signup', async (c) => {
     return validationError(c, 'Verifikasi anti-bot gagal. Coba lagi');
   }
 
-  if (isEmailTaken(input.email)) {
-    return conflict(c, 'Email sudah terdaftar. Silakan masuk');
-  }
-  if (isUsernameTaken(input.username)) {
+  if (await isUsernameTaken(input.username)) {
     return conflict(c, 'Username sudah dipakai. Pilih username lain');
   }
 
-  const member = createMember({
+  if (useSupabase()) {
+    const { data, error } = await getAnonClient().auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        data: { username: input.username, display_name: input.displayName },
+      },
+    });
+    if (error) {
+      if (error.message.toLowerCase().includes('already registered')) {
+        return conflict(c, 'Email sudah terdaftar. Silakan masuk');
+      }
+      return validationError(c, `Pendaftaran gagal: ${error.message}`);
+    }
+    if (!data.session || !data.user) {
+      // Verifikasi email aktif: user harus klik tautan dulu.
+      return c.json(
+        {
+          data: {
+            message: 'Pendaftaran diterima. Cek email untuk verifikasi sebelum masuk.',
+          },
+        },
+        202,
+      );
+    }
+    const profile = await getSelfProfile(data.user.id, data.user.email ?? input.email);
+    if (!profile) return internalError(c);
+    return c.json(
+      {
+        data: {
+          user: toAuthUser(profile),
+          token: data.session.access_token,
+          expiresAt: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
+        },
+      },
+      201,
+    );
+  }
+
+  if (await isEmailTaken(input.email)) {
+    return conflict(c, 'Email sudah terdaftar. Silakan masuk');
+  }
+
+  const member = await createMember({
     username: input.username,
     displayName: input.displayName,
     email: input.email,
     passwordHash: hashPassword(input.password),
   });
 
-  const user = authUserFromMember(member);
+  const user = await authUserFromMember(member);
   const { token, expiresAt } = await signSessionToken({
     sub: member.id,
     username: member.username,
@@ -86,16 +149,46 @@ authRoutes.post('/auth/login', async (c) => {
     return validationError(c, 'Data login tidak valid', parsed.error.issues);
   }
 
-  const member = findMemberByEmailOrUsername(parsed.data.identifier);
+  if (useSupabase()) {
+    const identifier = parsed.data.identifier.trim();
+    if (!identifier.includes('@')) {
+      return validationError(
+        c,
+        'Masuk dengan email pada mode Supabase (username hanya untuk tampilan)',
+      );
+    }
+    const { data, error } = await getAnonClient().auth.signInWithPassword({
+      email: identifier.toLowerCase(),
+      password: parsed.data.password,
+    });
+    if (error || !data.session || !data.user) {
+      const message = (error?.message ?? '').toLowerCase();
+      if (message.includes('email not confirmed')) {
+        return unauthorized(c, 'Email belum diverifikasi. Cek kotak masuk email kamu');
+      }
+      return unauthorized(c, 'Email atau password salah');
+    }
+    const profile = await getSelfProfile(data.user.id, data.user.email ?? identifier);
+    if (!profile) return unauthorized(c, 'Sesi tidak valid. Silakan login ulang');
+    return c.json({
+      data: {
+        user: toAuthUser(profile),
+        token: data.session.access_token,
+        expiresAt: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
+      },
+    });
+  }
+
+  const member = await findMemberByEmailOrUsername(parsed.data.identifier);
   if (!member) {
     return unauthorized(c, 'Email/username atau password salah');
   }
-  const passwordHash = getPasswordHash(member.id);
+  const passwordHash = await getPasswordHash(member.id);
   if (!passwordHash || !verifyPassword(parsed.data.password, passwordHash)) {
     return unauthorized(c, 'Email/username atau password salah');
   }
 
-  const user: AuthUser = authUserFromMember(member);
+  const user: AuthUser = await authUserFromMember(member);
   const { token, expiresAt } = await signSessionToken({
     sub: member.id,
     username: member.username,
@@ -108,9 +201,14 @@ authRoutes.post('/auth/login', async (c) => {
 
 authRoutes.post('/auth/logout', (c) => c.body(null, 204));
 
-authRoutes.get('/me', requireAuth, (c) => {
+authRoutes.get('/me', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
-  const profile = getSelfProfile(user.id);
+  let email: string | null = null;
+  if (useSupabase()) {
+    const session = await verifySupabaseToken(getBearerToken(c) ?? '');
+    email = session?.email ?? null;
+  }
+  const profile = await getSelfProfile(user.id, email);
   if (!profile) return unauthorized(c, 'Sesi tidak valid. Silakan login ulang');
   return c.json({ data: profile });
 });
@@ -121,21 +219,29 @@ authRoutes.patch('/me', requireAuth, async (c) => {
   if (!parsed.success) {
     return validationError(c, 'Data profil tidak valid', parsed.error.issues);
   }
-  const updated = updateMemberProfile(user.id, parsed.data);
+  const token = getBearerToken(c) ?? undefined;
+  const updated = await updateMemberProfile(user.id, parsed.data, token);
   if (!updated) return unauthorized(c, 'Sesi tidak valid. Silakan login ulang');
-  return c.json({ data: getSelfProfile(user.id) });
+  let email: string | null = null;
+  if (useSupabase()) {
+    const session = await verifySupabaseToken(getBearerToken(c) ?? '');
+    email = session?.email ?? null;
+  }
+  return c.json({ data: await getSelfProfile(user.id, email) });
 });
 
-authRoutes.get('/me/discussions', requireAuth, (c) => {
+authRoutes.get('/me/discussions', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
-  const member = findMemberByEmailOrUsername(user.username);
+  const member = await findMemberByEmailOrUsername(user.username);
   const username = member?.username ?? user.username;
-  return c.json({ data: listOwnDiscussions(username) });
+  const token = getBearerToken(c) ?? undefined;
+  return c.json({ data: await listOwnDiscussions(username, token) });
 });
 
-authRoutes.get('/me/bookmarks', requireAuth, (c) => {
+authRoutes.get('/me/bookmarks', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
-  const member = findMemberByEmailOrUsername(user.username);
+  const member = await findMemberByEmailOrUsername(user.username);
   const username = member?.username ?? user.username;
-  return c.json({ data: listBookmarks(username) });
+  const token = getBearerToken(c) ?? undefined;
+  return c.json({ data: await listBookmarks(username, token) });
 });

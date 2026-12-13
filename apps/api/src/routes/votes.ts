@@ -11,9 +11,9 @@ import {
   replyVoteCount,
   setDiscussionVote,
   setReplyVote,
-} from '../database/repository';
+} from '../database/provider';
 import { checkRateLimit } from '../lib/rate-limit';
-import { clientIp, requireAuth } from '../middleware/auth';
+import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
 import { forbidden, notFound, rateLimited, validationError } from '../lib/http';
 
 export const voteRoutes = new Hono();
@@ -27,10 +27,15 @@ function voteGate(c: Context): Response | null {
   return null;
 }
 
-function discussionVotable(
+function tokenOf(c: Context): string | undefined {
+  return getBearerToken(c) ?? undefined;
+}
+
+async function discussionVotable(
   id: string,
-): { ok: true } | { ok: false; status: 403 | 404; message: string } {
-  const discussion = getDiscussionById(id);
+  token?: string,
+): Promise<{ ok: true } | { ok: false; status: 403 | 404; message: string }> {
+  const discussion = await getDiscussionById(id, token);
   if (!discussion || discussion.status === 'draft' || discussion.status === 'hidden') {
     return { ok: false, status: 404, message: 'Diskusi tidak ditemukan' };
   }
@@ -40,14 +45,15 @@ function discussionVotable(
   return { ok: true };
 }
 
-function replyVotable(
+async function replyVotable(
   id: string,
-): { ok: true } | { ok: false; status: 403 | 404; message: string } {
-  const reply = getReplyById(id);
+  token?: string,
+): Promise<{ ok: true } | { ok: false; status: 403 | 404; message: string }> {
+  const reply = await getReplyById(id, token);
   if (!reply || reply.status !== 'visible') {
     return { ok: false, status: 404, message: 'Balasan tidak ditemukan' };
   }
-  const discussion = getDiscussionById(reply.discussionId);
+  const discussion = await getDiscussionById(reply.discussionId, token);
   if (!discussion || discussion.status === 'draft' || discussion.status === 'hidden') {
     return { ok: false, status: 404, message: 'Diskusi tidak ditemukan' };
   }
@@ -57,55 +63,59 @@ function replyVotable(
   return { ok: true };
 }
 
-voteRoutes.put('/discussions/:id/vote', requireAuth, (c) => {
+voteRoutes.put('/discussions/:id/vote', requireAuth, async (c) => {
   const gated = voteGate(c);
   if (gated) return gated;
   const user = c.get('user') as AuthUser;
+  const token = tokenOf(c);
   const id = c.req.param('id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const check = discussionVotable(id);
+  const check = await discussionVotable(id, token);
   if (!check.ok) {
     return check.status === 404 ? notFound(c, check.message) : forbidden(c, check.message);
   }
-  const voteCount = setDiscussionVote(user.id, id);
+  const voteCount = await setDiscussionVote(user.id, id, token);
   return c.json({ data: { voted: true, voteCount } });
 });
 
-voteRoutes.delete('/discussions/:id/vote', requireAuth, (c) => {
+voteRoutes.delete('/discussions/:id/vote', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
+  const token = tokenOf(c);
   const id = c.req.param('id');
   if (!id) return notFound(c, 'Diskusi tidak ditemukan');
-  const check = discussionVotable(id);
+  const check = await discussionVotable(id, token);
   if (!check.ok) {
     return check.status === 404 ? notFound(c, check.message) : forbidden(c, check.message);
   }
-  const voteCount = removeDiscussionVote(user.id, id);
+  const voteCount = await removeDiscussionVote(user.id, id, token);
   return c.json({ data: { voted: false, voteCount } });
 });
 
-voteRoutes.put('/replies/:id/vote', requireAuth, (c) => {
+voteRoutes.put('/replies/:id/vote', requireAuth, async (c) => {
   const gated = voteGate(c);
   if (gated) return gated;
   const user = c.get('user') as AuthUser;
+  const token = tokenOf(c);
   const id = c.req.param('id');
   if (!id) return notFound(c, 'Balasan tidak ditemukan');
-  const check = replyVotable(id);
+  const check = await replyVotable(id, token);
   if (!check.ok) {
     return check.status === 404 ? notFound(c, check.message) : forbidden(c, check.message);
   }
-  const voteCount = setReplyVote(user.id, id);
+  const voteCount = await setReplyVote(user.id, id, token);
   return c.json({ data: { voted: true, voteCount } });
 });
 
-voteRoutes.delete('/replies/:id/vote', requireAuth, (c) => {
+voteRoutes.delete('/replies/:id/vote', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
+  const token = tokenOf(c);
   const id = c.req.param('id');
   if (!id) return notFound(c, 'Balasan tidak ditemukan');
-  const check = replyVotable(id);
+  const check = await replyVotable(id, token);
   if (!check.ok) {
     return check.status === 404 ? notFound(c, check.message) : forbidden(c, check.message);
   }
-  const voteCount = removeReplyVote(user.id, id);
+  const voteCount = await removeReplyVote(user.id, id, token);
   return c.json({ data: { voted: false, voteCount } });
 });
 
@@ -115,6 +125,7 @@ voteRoutes.delete('/replies/:id/vote', requireAuth, (c) => {
  */
 voteRoutes.post('/votes/lookup', requireAuth, async (c) => {
   const user = c.get('user') as AuthUser;
+  const token = tokenOf(c);
   const parsed = (await c.req.json().catch(() => null)) as {
     items?: Array<{ targetType?: unknown; targetId?: unknown }>;
   } | null;
@@ -135,15 +146,15 @@ voteRoutes.post('/votes/lookup', requireAuth, async (c) => {
       data.push({
         targetType: 'discussion',
         targetId: item.targetId,
-        voted: hasDiscussionVoted(user.id, item.targetId),
-        voteCount: discussionVoteCount(item.targetId),
+        voted: await hasDiscussionVoted(user.id, item.targetId, token),
+        voteCount: await discussionVoteCount(item.targetId),
       });
     } else {
       data.push({
         targetType: 'reply',
         targetId: item.targetId,
-        voted: hasReplyVoted(user.id, item.targetId),
-        voteCount: replyVoteCount(item.targetId),
+        voted: await hasReplyVoted(user.id, item.targetId, token),
+        voteCount: await replyVoteCount(item.targetId),
       });
     }
   }

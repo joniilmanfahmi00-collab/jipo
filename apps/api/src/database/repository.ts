@@ -79,7 +79,7 @@ function toSelfProfile(member: MemberRecord): SelfProfile {
   };
 }
 
-function toExcerpt(body: string, maxLength = 180): string {
+export function toExcerpt(body: string, maxLength = 180): string {
   const plain = body
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/`[^`]*`/g, ' ')
@@ -421,6 +421,7 @@ export function updateMemberProfile(
     websiteUrl?: string | null;
     githubUrl?: string | null;
   },
+  _token?: string,
 ): MemberRecord | null {
   const member = findMemberById(userId);
   if (!member) return null;
@@ -444,7 +445,7 @@ export function authUserFromMember(member: MemberRecord): AuthUser {
   };
 }
 
-export function getSelfProfile(userId: string): SelfProfile | null {
+export function getSelfProfile(userId: string, _email?: string | null): SelfProfile | null {
   const member = findMemberById(userId);
   if (!member) return null;
   return toSelfProfile(member);
@@ -467,6 +468,7 @@ export interface NewDiscussion {
   tagSlugs: string[];
   body: string;
   status: DiscussionStatus;
+  token?: string;
 }
 
 export function categoryExists(slug: string): boolean {
@@ -510,7 +512,7 @@ export function createDiscussion(input: NewDiscussion): DiscussionRecord {
   return discussion;
 }
 
-export function getDiscussionById(id: string): DiscussionRecord | null {
+export function getDiscussionById(id: string, _token?: string): DiscussionRecord | null {
   return getStore().discussions.find((discussion) => discussion.id === id) ?? null;
 }
 
@@ -518,6 +520,7 @@ export function getDiscussionById(id: string): DiscussionRecord | null {
 export function getVisibleDiscussion(
   idOrSlug: string,
   viewer: AuthUser | null,
+  _token?: string,
 ): DiscussionRecord | null {
   const store = getStore();
   const discussion =
@@ -549,6 +552,7 @@ export function canEditDiscussion(
 export function updateDiscussion(
   id: string,
   patch: Partial<Pick<DiscussionRecord, 'title' | 'body' | 'categorySlug' | 'tagSlugs' | 'status'>>,
+  _token?: string,
 ): DiscussionRecord | null {
   const discussion = getDiscussionById(id);
   if (!discussion) return null;
@@ -573,7 +577,7 @@ export function updateDiscussion(
   return discussion;
 }
 
-export function deleteDiscussion(id: string): boolean {
+export function deleteDiscussion(id: string, _token?: string): boolean {
   const store = getStore();
   const index = store.discussions.findIndex((discussion) => discussion.id === id);
   if (index === -1) return false;
@@ -597,7 +601,7 @@ export function deleteDiscussion(id: string): boolean {
   return true;
 }
 
-export function listOwnDiscussions(username: string): OwnDiscussionSummary[] {
+export function listOwnDiscussions(username: string, _token?: string): OwnDiscussionSummary[] {
   return getStore()
     .discussions.filter((discussion) => discussion.authorUsername === username)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -640,6 +644,7 @@ export function createReply(
   discussionId: string,
   authorUsername: string,
   body: string,
+  _token?: string,
 ): ReplyRecord {
   const store = getStore();
   const reply: ReplyRecord = {
@@ -658,7 +663,7 @@ export function createReply(
   return reply;
 }
 
-export function getReplyById(id: string): ReplyRecord | null {
+export function getReplyById(id: string, _token?: string): ReplyRecord | null {
   return getStore().replies.find((reply) => reply.id === id) ?? null;
 }
 
@@ -668,14 +673,14 @@ export function canEditReply(reply: ReplyRecord, viewer: AuthUser): boolean {
   return !!owner && reply.authorUsername === owner.username;
 }
 
-export function updateReply(id: string, body: string): ReplyRecord | null {
+export function updateReply(id: string, body: string, _token?: string): ReplyRecord | null {
   const reply = getReplyById(id);
   if (!reply) return null;
   reply.body = body;
   return reply;
 }
 
-export function deleteReply(id: string): boolean {
+export function deleteReply(id: string, _token?: string): boolean {
   const store = getStore();
   const index = store.replies.findIndex((reply) => reply.id === id);
   if (index === -1) return false;
@@ -788,6 +793,7 @@ export function createReport(input: {
   targetSnapshot: string;
   reasonCode: ReportRecord['reasonCode'];
   details: string | null;
+  token?: string;
 }): ReportRecord {
   const store = getStore();
   const record: ReportRecord = {
@@ -811,6 +817,7 @@ export interface ListReportsParams {
   limit: number;
   status?: ReportRecord['status'];
   cursor?: CursorPayload | null;
+  token?: string;
 }
 
 export function listReports(params: ListReportsParams): {
@@ -847,7 +854,7 @@ export function getReportById(id: string): ReportRecord | null {
   return getStore().reports.find((report) => report.id === id) ?? null;
 }
 
-export function getReportView(id: string): Report | null {
+export function getReportView(id: string, _token?: string): Report | null {
   const record = getReportById(id);
   return record ? toReport(record) : null;
 }
@@ -856,6 +863,7 @@ export function updateReportStatus(
   id: string,
   status: ReportRecord['status'],
   reviewerUserId: string,
+  _token?: string,
 ): ReportRecord | null {
   const report = getReportById(id);
   if (!report) return null;
@@ -871,6 +879,7 @@ export function recordAction(input: {
   targetId: string;
   actionType: ModerationActionRecord['actionType'];
   reason: string;
+  token?: string;
 }): ModerationActionRecord {
   const store = getStore();
   const record: ModerationActionRecord = {
@@ -886,7 +895,7 @@ export function recordAction(input: {
   return record;
 }
 
-export function listActions(limit: number): ModerationAction[] {
+export function listActions(limit: number, _token?: string): ModerationAction[] {
   return getStore()
     .moderationActions.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit)
@@ -896,6 +905,7 @@ export function listActions(limit: number): ModerationAction[] {
 export function moderateDiscussionStatus(
   id: string,
   status: 'published' | 'locked' | 'hidden',
+  _token?: string,
 ): DiscussionRecord | null {
   const discussion = getDiscussionById(id);
   if (!discussion) return null;
@@ -907,7 +917,11 @@ export function moderateDiscussionStatus(
   return discussion;
 }
 
-export function moderateReplyStatus(id: string, status: 'visible' | 'hidden'): ReplyRecord | null {
+export function moderateReplyStatus(
+  id: string,
+  status: 'visible' | 'hidden',
+  _token?: string,
+): ReplyRecord | null {
   const reply = getReplyById(id);
   if (!reply) return null;
   reply.status = status;
@@ -917,7 +931,11 @@ export function moderateReplyStatus(id: string, status: 'visible' | 'hidden'): R
   return reply;
 }
 
-export function setMemberRole(userId: string, role: MemberRecord['role']): MemberRecord | null {
+export function setMemberRole(
+  userId: string,
+  role: MemberRecord['role'],
+  _token?: string,
+): MemberRecord | null {
   const member = findMemberById(userId);
   if (!member) return null;
   member.role = role;
@@ -932,47 +950,47 @@ export function findMemberByUsernameStrict(username: string): MemberRecord | nul
 // Engagement M4: vote, bookmark, accepted answer, reputasi, direktori
 // ---------------------------------------------------------------------------
 
-export function hasDiscussionVoted(userId: string, discussionId: string): boolean {
+export function hasDiscussionVoted(userId: string, discussionId: string, _token?: string): boolean {
   return getStore().discussionVotes.has(voteKey(userId, discussionId));
 }
 
-export function hasReplyVoted(userId: string, replyId: string): boolean {
+export function hasReplyVoted(userId: string, replyId: string, _token?: string): boolean {
   return getStore().replyVotes.has(voteKey(userId, replyId));
 }
 
-export function setDiscussionVote(userId: string, discussionId: string): number {
+export function setDiscussionVote(userId: string, discussionId: string, _token?: string): number {
   getStore().discussionVotes.add(voteKey(userId, discussionId));
   return discussionVoteCount(discussionId);
 }
 
-export function removeDiscussionVote(userId: string, discussionId: string): number {
+export function removeDiscussionVote(userId: string, discussionId: string, _token?: string): number {
   getStore().discussionVotes.delete(voteKey(userId, discussionId));
   return discussionVoteCount(discussionId);
 }
 
-export function setReplyVote(userId: string, replyId: string): number {
+export function setReplyVote(userId: string, replyId: string, _token?: string): number {
   getStore().replyVotes.add(voteKey(userId, replyId));
   return replyVoteCount(replyId);
 }
 
-export function removeReplyVote(userId: string, replyId: string): number {
+export function removeReplyVote(userId: string, replyId: string, _token?: string): number {
   getStore().replyVotes.delete(voteKey(userId, replyId));
   return replyVoteCount(replyId);
 }
 
-export function hasBookmark(userId: string, discussionId: string): boolean {
+export function hasBookmark(userId: string, discussionId: string, _token?: string): boolean {
   return getStore().bookmarks.has(voteKey(userId, discussionId));
 }
 
-export function setBookmark(userId: string, discussionId: string): void {
+export function setBookmark(userId: string, discussionId: string, _token?: string): void {
   getStore().bookmarks.add(voteKey(userId, discussionId));
 }
 
-export function removeBookmark(userId: string, discussionId: string): void {
+export function removeBookmark(userId: string, discussionId: string, _token?: string): void {
   getStore().bookmarks.delete(voteKey(userId, discussionId));
 }
 
-export function listBookmarks(username: string): DiscussionSummary[] {
+export function listBookmarks(username: string, _token?: string): DiscussionSummary[] {
   const store = getStore();
   const member = findMemberByUsername(username);
   if (!member) return [];
@@ -998,6 +1016,7 @@ export function setAcceptedReply(
   discussionId: string,
   replyId: string | null,
   markerUserId: string,
+  _token?: string,
 ): DiscussionRecord | null {
   const discussion = getDiscussionById(discussionId);
   if (!discussion) return null;
