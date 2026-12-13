@@ -12,4 +12,10 @@ export default defineConfig({
       preprocess: vitePreprocess(),
     }),
   ],
+  // sanitize-html (CJS) membutuhkan htmlparser2 yang ESM-only. Tanpa
+  // noExternal, Netlify function meng-require modul ESM → ERR_REQUIRE_ESM.
+  // Dengan dibundel, Vite menangani interop CJS→ESM dengan benar.
+  ssr: {
+    noExternal: ['sanitize-html'],
+  },
 });

@@ -107,11 +107,15 @@ dan usage dashboard sebelum launch.
   `GET /v1/tags` → 14; tulis anonim → 401.
 - Web: `https://jipo-forum.netlify.app` (site ID
   `c00cee60-17f1-4769-a3f3-16ecc84d8668`, config di `apps/web/netlify.toml`).
-  Deploy sukses, tetapi akses publik terblokir SSO tim Netlify
-  (`sso_login: true`, 401 "Login Redirect") sampai SSO dimatikan di
-  dashboard Netlify (Team settings → Access control / Site access).
+  Deploy sukses dan **publik** (SSO tim Netlify dimatikan via dashboard).
+  Catatan: `sanitize-html` wajib dibundel (`ssr.noExternal` di
+  `vite.config.ts`) karena `htmlparser2` ESM-only; tanpa itu fungsi
+  Netlify gagal `ERR_REQUIRE_ESM` (502).
 - Env web di Netlify (production): `PUBLIC_API_BASE_URL`,
   `PUBLIC_SITE_URL`.
+- Uji produksi: beranda, /discussions, /categories, /tags, /members,
+  /login, /about, /sitemap.xml, /robots.txt → 200; kategori dirender dari
+  Supabase.
 
 ## 6. Supabase
 
