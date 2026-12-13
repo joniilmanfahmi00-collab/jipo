@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { marked } from 'marked';
-  import sanitizeHtml from 'sanitize-html';
+  import { renderMarkdownPreview } from '#lib/markdown-preview';
 
   let {
     name = 'body',
@@ -34,38 +33,7 @@
     }
   });
 
-  marked.setOptions({ gfm: true, breaks: false });
-
-  const previewHtml = $derived.by(() => {
-    if (!text.trim()) return '';
-    try {
-      const raw = marked.parse(text, { async: false }) as string;
-      return sanitizeHtml(raw, {
-        allowedTags: sanitizeHtml.defaults.allowedTags.concat([
-          'img',
-          'h1',
-          'h2',
-          'del',
-          'table',
-          'thead',
-          'tbody',
-          'tr',
-          'th',
-          'td',
-        ]),
-        allowedAttributes: {
-          a: ['href', 'title'],
-          img: ['src', 'alt', 'title'],
-          code: ['class'],
-          th: ['align'],
-          td: ['align'],
-        },
-        allowedSchemes: ['http', 'https', 'mailto'],
-      });
-    } catch {
-      return '';
-    }
-  });
+  const previewHtml = $derived(renderMarkdownPreview(text));
 </script>
 
 <div>
