@@ -662,6 +662,7 @@ export async function createDiscussion(
   const categoryId = await categoryIdForSlug(input.categorySlug);
   if (!categoryId) throw new Error('Kategori tidak dikenal');
   const slug = await ensureUniqueSlug(input.title);
+  const now = new Date().toISOString();
   const client = getUserClient(input.token);
   const { data, error } = await client
     .from('discussions')
@@ -672,6 +673,7 @@ export async function createDiscussion(
       slug,
       body: input.body,
       status: input.status,
+      published_at: input.status === 'published' ? now : null,
     })
     .select('id')
     .single();
@@ -781,7 +783,14 @@ export async function updateDiscussion(
     if (!categoryId) throw new Error('Kategori tidak dikenal');
     body.category_id = categoryId;
   }
-  if (patch.status !== undefined) body.status = patch.status;
+  if (patch.status !== undefined) {
+    body.status = patch.status;
+    if (patch.status === 'published') {
+      const current = await getDiscussionRowById(id, token);
+      if (current && !current.published_at) body.published_at = new Date().toISOString();
+    }
+    if (patch.status === 'draft') body.published_at = null;
+  }
   const client = getUserClient(token);
   const { error } = await client.from('discussions').update(body).eq('id', id);
   if (error) return null;

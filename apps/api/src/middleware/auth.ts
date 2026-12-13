@@ -45,25 +45,16 @@ export async function authOptional(c: Context, next: Next): Promise<Response | v
 
 /** Menolak request tanpa sesi valid (401). */
 export async function requireAuth(c: Context, next: Next): Promise<Response | void> {
-  const token = bearerToken(c);
-  if (!token) {
-    return apiError(c, 401, 'UNAUTHORIZED', 'Login diperlukan untuk aksi ini');
-  }
-  const payload = await verifySessionToken(token);
-  if (!payload) {
+  const user = await authenticate(c);
+  if (!user) {
     return apiError(
       c,
       401,
       'UNAUTHORIZED',
-      'Sesi tidak valid atau kedaluwarsa. Silakan login ulang',
+      'Login diperlukan untuk aksi ini. Silakan login ulang bila sesi kedaluwarsa',
     );
   }
-  c.set('user', {
-    id: payload.sub,
-    username: payload.username,
-    displayName: payload.displayName,
-    role: payload.role,
-  });
+  c.set('user', user);
   return next();
 }
 

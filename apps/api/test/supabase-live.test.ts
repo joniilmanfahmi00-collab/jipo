@@ -45,11 +45,13 @@ const stamp = Date.now().toString(36);
 const userA = {
   email: `jipo.live.a${stamp}@gmail.com`,
   username: `livea${stamp}`,
+  displayName: `Live A ${stamp}`,
   password: 'password123',
 };
 const userB = {
   email: `jipo.live.b${stamp}@gmail.com`,
   username: `liveb${stamp}`,
+  displayName: `Live B ${stamp}`,
   password: 'password123',
 };
 
