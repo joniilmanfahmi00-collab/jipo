@@ -99,7 +99,11 @@ const REPLY_SELECT = `
   author:profiles!replies_author_id_fkey(username,display_name,role)
 `;
 
-function mapAuthor(row: { username: string; display_name: string; role: AuthUser['role'] }): MemberSummary {
+function mapAuthor(row: {
+  username: string;
+  display_name: string;
+  role: AuthUser['role'];
+}): MemberSummary {
   return { username: row.username, displayName: row.display_name, role: row.role };
 }
 
@@ -147,11 +151,16 @@ async function replyCounts(discussionIds: string[]): Promise<Map<string, number>
   return counts;
 }
 
-async function voteCounts(table: 'discussion_votes' | 'reply_votes', ids: string[]): Promise<Map<string, number>> {
+async function voteCounts(
+  table: 'discussion_votes' | 'reply_votes',
+  ids: string[],
+): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
   const { data, error } = await getAnonClient().rpc(
     'vote_counts',
-    table === 'discussion_votes' ? { p_discussion_ids: ids, p_reply_ids: [] } : { p_discussion_ids: [], p_reply_ids: ids },
+    table === 'discussion_votes'
+      ? { p_discussion_ids: ids, p_reply_ids: [] }
+      : { p_discussion_ids: [], p_reply_ids: ids },
   );
   if (error || !data) return new Map();
   const counts = new Map<string, number>();
@@ -161,7 +170,11 @@ async function voteCounts(table: 'discussion_votes' | 'reply_votes', ids: string
   return counts;
 }
 
-function mapDiscussion(row: DiscussionRow, replyCount: number, voteCount: number): DiscussionSummary {
+function mapDiscussion(
+  row: DiscussionRow,
+  replyCount: number,
+  voteCount: number,
+): DiscussionSummary {
   return {
     slug: row.slug,
     title: row.title,
@@ -195,12 +208,20 @@ export interface ListDiscussionsParams {
 }
 
 async function categoryIdForSlug(slug: string): Promise<string | null> {
-  const { data } = await getAnonClient().from('categories').select('id').eq('slug', slug).maybeSingle();
+  const { data } = await getAnonClient()
+    .from('categories')
+    .select('id')
+    .eq('slug', slug)
+    .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
 
 async function authorIdForUsername(username: string): Promise<string | null> {
-  const { data } = await getAnonClient().from('profiles').select('id').eq('username', username).maybeSingle();
+  const { data } = await getAnonClient()
+    .from('profiles')
+    .select('id')
+    .eq('username', username)
+    .maybeSingle();
   return (data as { id: string } | null)?.id ?? null;
 }
 
@@ -228,7 +249,11 @@ export async function listDiscussions(params: ListDiscussionsParams): Promise<{
     query = query.eq('author_id', authorId);
   }
   if (params.tag) {
-    const { data: tagRow } = await getAnonClient().from('tags').select('id').eq('slug', params.tag).maybeSingle();
+    const { data: tagRow } = await getAnonClient()
+      .from('tags')
+      .select('id')
+      .eq('slug', params.tag)
+      .maybeSingle();
     const tagId = (tagRow as { id: string } | null)?.id;
     if (!tagId) return { items: [], nextCursor: null };
     const { data: links } = await getAnonClient()
@@ -279,7 +304,10 @@ export async function getDiscussionBySlug(slug: string): Promise<DiscussionDetai
     .maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as DiscussionRow;
-  const [replyMap, voteMap] = await Promise.all([replyCounts([row.id]), voteCounts('discussion_votes', [row.id])]);
+  const [replyMap, voteMap] = await Promise.all([
+    replyCounts([row.id]),
+    voteCounts('discussion_votes', [row.id]),
+  ]);
   const summary = mapDiscussion(row, replyMap.get(row.id) ?? 0, voteMap.get(row.id) ?? 0);
   return {
     ...summary,
@@ -292,7 +320,11 @@ export async function getDiscussionBySlug(slug: string): Promise<DiscussionDetai
 export async function listRepliesForSlug(slug: string): Promise<Reply[] | null> {
   const discussion = await getDiscussionBySlug(slug);
   if (!discussion) return null;
-  const { data: discRow } = await getAnonClient().from('discussions').select('id').eq('slug', slug).maybeSingle();
+  const { data: discRow } = await getAnonClient()
+    .from('discussions')
+    .select('id')
+    .eq('slug', slug)
+    .maybeSingle();
   const discussionId = (discRow as { id: string } | null)?.id;
   if (!discussionId) return null;
   return listVisibleReplies(discussionId);
@@ -370,10 +402,17 @@ export async function listTags(): Promise<Tag[]> {
           .in('status', ['published', 'locked']);
         count = res.count ?? 0;
       }
-      return { slug: tag.slug, name: tag.name, description: tag.description, discussionCount: count };
+      return {
+        slug: tag.slug,
+        name: tag.name,
+        description: tag.description,
+        discussionCount: count,
+      };
     }),
   );
-  return withCounts.sort((a, b) => b.discussionCount - a.discussionCount || a.name.localeCompare(b.name));
+  return withCounts.sort(
+    (a, b) => b.discussionCount - a.discussionCount || a.name.localeCompare(b.name),
+  );
 }
 
 export async function getMemberProfile(username: string): Promise<MemberProfile | null> {
@@ -434,15 +473,27 @@ export async function searchDiscussions(params: SearchParams): Promise<SearchRes
   if (error || !data) return [];
   let rows = data as unknown as DiscussionRow[];
   if (params.tag) {
-    const { data: tagRow } = await getAnonClient().from('tags').select('id').eq('slug', params.tag).maybeSingle();
+    const { data: tagRow } = await getAnonClient()
+      .from('tags')
+      .select('id')
+      .eq('slug', params.tag)
+      .maybeSingle();
     const tagId = (tagRow as { id: string } | null)?.id;
     if (!tagId) return [];
-    const { data: links } = await getAnonClient().from('discussion_tags').select('discussion_id').eq('tag_id', tagId);
-    const ids = new Set(((links ?? []) as Array<{ discussion_id: string }>).map((l) => l.discussion_id));
+    const { data: links } = await getAnonClient()
+      .from('discussion_tags')
+      .select('discussion_id')
+      .eq('tag_id', tagId);
+    const ids = new Set(
+      ((links ?? []) as Array<{ discussion_id: string }>).map((l) => l.discussion_id),
+    );
     rows = rows.filter((r) => ids.has(r.id));
   }
   const ids = rows.map((r) => r.id);
-  const [replyMap, voteMap] = await Promise.all([replyCounts(ids), voteCounts('discussion_votes', ids)]);
+  const [replyMap, voteMap] = await Promise.all([
+    replyCounts(ids),
+    voteCounts('discussion_votes', ids),
+  ]);
   return rows.map((row) => mapDiscussion(row, replyMap.get(row.id) ?? 0, voteMap.get(row.id) ?? 0));
 }
 
@@ -466,7 +517,11 @@ export async function findMemberByEmailOrUsername(identifier: string): Promise<P
 }
 
 export async function isUsernameTaken(username: string): Promise<boolean> {
-  const { data } = await getAnonClient().from('profiles').select('id').eq('username', username.toLowerCase()).maybeSingle();
+  const { data } = await getAnonClient()
+    .from('profiles')
+    .select('id')
+    .eq('username', username.toLowerCase())
+    .maybeSingle();
   return !!data;
 }
 
@@ -486,10 +541,18 @@ export async function authUserFromMember(member: {
   displayName: string;
   role: AuthUser['role'];
 }): Promise<AuthUser> {
-  return { id: member.id, username: member.username, displayName: member.displayName, role: member.role };
+  return {
+    id: member.id,
+    username: member.username,
+    displayName: member.displayName,
+    role: member.role,
+  };
 }
 
-export async function getSelfProfile(userId: string, email: string | null): Promise<SelfProfile | null> {
+export async function getSelfProfile(
+  userId: string,
+  email: string | null,
+): Promise<SelfProfile | null> {
   const { data, error } = await getAnonClient()
     .from('profiles')
     .select('id,username,display_name,bio,website_url,github_url,role,created_at')
@@ -497,7 +560,10 @@ export async function getSelfProfile(userId: string, email: string | null): Prom
     .maybeSingle();
   if (error || !data) return null;
   const row = data as ProfileRow;
-  const [reputation, badges] = await Promise.all([reputationTotal(row.id), memberBadges(row.username)]);
+  const [reputation, badges] = await Promise.all([
+    reputationTotal(row.id),
+    memberBadges(row.username),
+  ]);
   return {
     username: row.username,
     displayName: row.display_name,
@@ -515,7 +581,12 @@ export async function getSelfProfile(userId: string, email: string | null): Prom
 
 export async function updateMemberProfile(
   userId: string,
-  patch: { displayName?: string; bio?: string | null; websiteUrl?: string | null; githubUrl?: string | null },
+  patch: {
+    displayName?: string;
+    bio?: string | null;
+    websiteUrl?: string | null;
+    githubUrl?: string | null;
+  },
   token?: string,
 ): Promise<ProfileRow | null> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
@@ -551,7 +622,10 @@ export interface NewDiscussion {
 async function ensureUniqueSlug(base: string): Promise<string> {
   const slugify = (await import('../lib/slug')).slugify;
   const first = slugify(base);
-  const { data } = await getAnonClient().from('discussions').select('slug').like('slug', `${first}%`);
+  const { data } = await getAnonClient()
+    .from('discussions')
+    .select('slug')
+    .like('slug', `${first}%`);
   const taken = new Set(((data ?? []) as Array<{ slug: string }>).map((r) => r.slug));
   if (!taken.has(first)) return first;
   let counter = 2;
@@ -604,7 +678,10 @@ export async function createDiscussion(
   if (error || !data) throw new Error('Gagal membuat diskusi');
   const discussionId = (data as { id: string }).id;
   if (input.tagSlugs.length > 0) {
-    const { data: tagRows } = await getAnonClient().from('tags').select('id').in('slug', input.tagSlugs);
+    const { data: tagRows } = await getAnonClient()
+      .from('tags')
+      .select('id')
+      .in('slug', input.tagSlugs);
     const rows = ((tagRows ?? []) as Array<{ id: string }>).map((t) => ({
       discussion_id: discussionId,
       tag_id: t.id,
@@ -629,7 +706,11 @@ export async function createDiscussion(
 
 async function getDiscussionRowById(id: string, token?: string): Promise<DiscussionRow | null> {
   const client = token ? getUserClient(token) : getAnonClient();
-  const { data, error } = await client.from('discussions').select(DISCUSSION_SELECT).eq('id', id).maybeSingle();
+  const { data, error } = await client
+    .from('discussions')
+    .select(DISCUSSION_SELECT)
+    .eq('id', id)
+    .maybeSingle();
   if (error || !data) return null;
   return data as unknown as DiscussionRow;
 }
@@ -658,7 +739,8 @@ export async function getVisibleDiscussion(
     .maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as DiscussionRow;
-  const isPublic = (row.status === 'published' || row.status === 'locked') && row.published_at !== null;
+  const isPublic =
+    (row.status === 'published' || row.status === 'locked') && row.published_at !== null;
   if (isPublic) return toDiscussionRecord(row);
   if (!viewer) return null;
   return toDiscussionRecord(row);
@@ -681,7 +763,13 @@ export async function canEditDiscussion(
 
 export async function updateDiscussion(
   id: string,
-  patch: Partial<{ title: string; body: string; categorySlug: string; tagSlugs: string[]; status: DiscussionStatus }>,
+  patch: Partial<{
+    title: string;
+    body: string;
+    categorySlug: string;
+    tagSlugs: string[];
+    status: DiscussionStatus;
+  }>,
   token?: string,
 ): Promise<import('./records').DiscussionRecord | null> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
@@ -700,7 +788,10 @@ export async function updateDiscussion(
   if (patch.tagSlugs !== undefined) {
     await client.from('discussion_tags').delete().eq('discussion_id', id);
     if (patch.tagSlugs.length > 0) {
-      const { data: tagRows } = await getAnonClient().from('tags').select('id').in('slug', patch.tagSlugs);
+      const { data: tagRows } = await getAnonClient()
+        .from('tags')
+        .select('id')
+        .in('slug', patch.tagSlugs);
       const rows = ((tagRows ?? []) as Array<{ id: string }>).map((t) => ({
         discussion_id: id,
         tag_id: t.id,
@@ -730,7 +821,10 @@ export async function deleteDiscussion(id: string, token?: string): Promise<bool
   return !error;
 }
 
-export async function listOwnDiscussions(username: string, token?: string): Promise<OwnDiscussionSummary[]> {
+export async function listOwnDiscussions(
+  username: string,
+  token?: string,
+): Promise<OwnDiscussionSummary[]> {
   const authorId = await authorIdForUsername(username);
   if (!authorId) return [];
   const client = token ? getUserClient(token) : getAnonClient();
@@ -742,7 +836,10 @@ export async function listOwnDiscussions(username: string, token?: string): Prom
   if (error || !data) return [];
   const rows = data as unknown as DiscussionRow[];
   const ids = rows.map((r) => r.id);
-  const [replyMap, voteMap] = await Promise.all([replyCounts(ids), voteCounts('discussion_votes', ids)]);
+  const [replyMap, voteMap] = await Promise.all([
+    replyCounts(ids),
+    voteCounts('discussion_votes', ids),
+  ]);
   return rows.map((row) => ({
     id: row.id,
     slug: row.slug,
@@ -795,9 +892,16 @@ export async function createReply(
   };
 }
 
-export async function getReplyById(id: string, token?: string): Promise<import('./records').ReplyRecord | null> {
+export async function getReplyById(
+  id: string,
+  token?: string,
+): Promise<import('./records').ReplyRecord | null> {
   const client = token ? getUserClient(token) : getAnonClient();
-  const { data, error } = await client.from('replies').select(REPLY_SELECT).eq('id', id).maybeSingle();
+  const { data, error } = await client
+    .from('replies')
+    .select(REPLY_SELECT)
+    .eq('id', id)
+    .maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as ReplyRow;
   return {
@@ -840,10 +944,16 @@ export async function deleteReply(id: string, token?: string): Promise<boolean> 
 }
 
 async function clearAcceptedReply(replyId: string): Promise<void> {
-  const { data } = await getAnonClient().from('discussions').select('id').eq('accepted_reply_id', replyId);
+  const { data } = await getAnonClient()
+    .from('discussions')
+    .select('id')
+    .eq('accepted_reply_id', replyId);
   const ids = ((data ?? []) as Array<{ id: string }>).map((d) => d.id);
   for (const discussionId of ids) {
-    await getAnonClient().from('discussions').update({ accepted_reply_id: null }).eq('id', discussionId);
+    await getAnonClient()
+      .from('discussions')
+      .update({ accepted_reply_id: null })
+      .eq('id', discussionId);
   }
 }
 
@@ -864,7 +974,7 @@ export async function checkReportTarget(
       .maybeSingle();
     const row = data as { id: string; title: string; status: string; author_id: string } | null;
     if (!row) return { ok: false };
-    const isPublic = (row.status === 'published' || row.status === 'locked');
+    const isPublic = row.status === 'published' || row.status === 'locked';
     if (isPublic) return { ok: true, snapshot: row.title };
     if (viewer.role === 'moderator' || viewer.role === 'admin') {
       return { ok: true, snapshot: row.title };
@@ -993,28 +1103,52 @@ export async function listReports(params: ListReportsParams): Promise<{
   const last = page.at(-1);
   return {
     items,
-    nextCursor: hasMore && last ? encodeCursor({ publishedAt: last.created_at, id: last.id }) : null,
+    nextCursor:
+      hasMore && last ? encodeCursor({ publishedAt: last.created_at, id: last.id }) : null,
   };
 }
 
-async function targetSlugFor(targetType: 'discussion' | 'reply', targetId: string): Promise<string | null> {
+async function targetSlugFor(
+  targetType: 'discussion' | 'reply',
+  targetId: string,
+): Promise<string | null> {
   if (targetType === 'discussion') {
-    const { data } = await getAnonClient().from('discussions').select('slug').eq('id', targetId).maybeSingle();
+    const { data } = await getAnonClient()
+      .from('discussions')
+      .select('slug')
+      .eq('id', targetId)
+      .maybeSingle();
     return (data as { slug: string } | null)?.slug ?? null;
   }
-  const { data: reply } = await getAnonClient().from('replies').select('discussion_id').eq('id', targetId).maybeSingle();
+  const { data: reply } = await getAnonClient()
+    .from('replies')
+    .select('discussion_id')
+    .eq('id', targetId)
+    .maybeSingle();
   const discussionId = (reply as { discussion_id: string } | null)?.discussion_id;
   if (!discussionId) return null;
-  const { data: discussion } = await getAnonClient().from('discussions').select('slug').eq('id', discussionId).maybeSingle();
+  const { data: discussion } = await getAnonClient()
+    .from('discussions')
+    .select('slug')
+    .eq('id', discussionId)
+    .maybeSingle();
   return (discussion as { slug: string } | null)?.slug ?? null;
 }
 
 async function snapshotFor(targetType: 'discussion' | 'reply', targetId: string): Promise<string> {
   if (targetType === 'discussion') {
-    const { data } = await getAnonClient().from('discussions').select('title').eq('id', targetId).maybeSingle();
+    const { data } = await getAnonClient()
+      .from('discussions')
+      .select('title')
+      .eq('id', targetId)
+      .maybeSingle();
     return (data as { title: string } | null)?.title ?? '(konten dihapus)';
   }
-  const { data } = await getAnonClient().from('replies').select('body').eq('id', targetId).maybeSingle();
+  const { data } = await getAnonClient()
+    .from('replies')
+    .select('body')
+    .eq('id', targetId)
+    .maybeSingle();
   const body = (data as { body: string } | null)?.body;
   return body ? body.slice(0, 120) : '(konten dihapus)';
 }
@@ -1074,15 +1208,17 @@ export async function listActions(limit: number, token?: string): Promise<Modera
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error || !data) return [];
-  return (data as unknown as Array<{
-    id: string;
-    target_type: ModerationAction['targetType'];
-    target_id: string;
-    action_type: ModerationAction['actionType'];
-    reason: string;
-    created_at: string;
-    moderator: { username: string } | null;
-  }>).map((row) => ({
+  return (
+    data as unknown as Array<{
+      id: string;
+      target_type: ModerationAction['targetType'];
+      target_id: string;
+      action_type: ModerationAction['actionType'];
+      reason: string;
+      created_at: string;
+      moderator: { username: string } | null;
+    }>
+  ).map((row) => ({
     id: row.id,
     moderatorUsername: row.moderator?.username ?? '',
     targetType: row.target_type,
@@ -1169,7 +1305,11 @@ export async function hasDiscussionVoted(
   return !!data;
 }
 
-export async function hasReplyVoted(userId: string, replyId: string, token?: string): Promise<boolean> {
+export async function hasReplyVoted(
+  userId: string,
+  replyId: string,
+  token?: string,
+): Promise<boolean> {
   if (!token) return false;
   const { data } = await getUserClient(token)
     .from('reply_votes')
@@ -1188,7 +1328,10 @@ export async function setDiscussionVote(
   if (!token) throw new Error('Token diperlukan di mode supabase');
   await getUserClient(token)
     .from('discussion_votes')
-    .upsert({ user_id: userId, discussion_id: discussionId }, { onConflict: 'user_id,discussion_id' });
+    .upsert(
+      { user_id: userId, discussion_id: discussionId },
+      { onConflict: 'user_id,discussion_id' },
+    );
   return discussionVoteCount(discussionId);
 }
 
@@ -1206,7 +1349,11 @@ export async function removeDiscussionVote(
   return discussionVoteCount(discussionId);
 }
 
-export async function setReplyVote(userId: string, replyId: string, token?: string): Promise<number> {
+export async function setReplyVote(
+  userId: string,
+  replyId: string,
+  token?: string,
+): Promise<number> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
   await getUserClient(token)
     .from('reply_votes')
@@ -1214,13 +1361,25 @@ export async function setReplyVote(userId: string, replyId: string, token?: stri
   return replyVoteCount(replyId);
 }
 
-export async function removeReplyVote(userId: string, replyId: string, token?: string): Promise<number> {
+export async function removeReplyVote(
+  userId: string,
+  replyId: string,
+  token?: string,
+): Promise<number> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
-  await getUserClient(token).from('reply_votes').delete().eq('user_id', userId).eq('reply_id', replyId);
+  await getUserClient(token)
+    .from('reply_votes')
+    .delete()
+    .eq('user_id', userId)
+    .eq('reply_id', replyId);
   return replyVoteCount(replyId);
 }
 
-export async function hasBookmark(userId: string, discussionId: string, token?: string): Promise<boolean> {
+export async function hasBookmark(
+  userId: string,
+  discussionId: string,
+  token?: string,
+): Promise<boolean> {
   if (!token) return false;
   const { data } = await getUserClient(token)
     .from('bookmarks')
@@ -1231,32 +1390,57 @@ export async function hasBookmark(userId: string, discussionId: string, token?: 
   return !!data;
 }
 
-export async function setBookmark(userId: string, discussionId: string, token?: string): Promise<void> {
+export async function setBookmark(
+  userId: string,
+  discussionId: string,
+  token?: string,
+): Promise<void> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
   await getUserClient(token)
     .from('bookmarks')
-    .upsert({ user_id: userId, discussion_id: discussionId }, { onConflict: 'user_id,discussion_id' });
+    .upsert(
+      { user_id: userId, discussion_id: discussionId },
+      { onConflict: 'user_id,discussion_id' },
+    );
 }
 
-export async function removeBookmark(userId: string, discussionId: string, token?: string): Promise<void> {
+export async function removeBookmark(
+  userId: string,
+  discussionId: string,
+  token?: string,
+): Promise<void> {
   if (!token) throw new Error('Token diperlukan di mode supabase');
-  await getUserClient(token).from('bookmarks').delete().eq('user_id', userId).eq('discussion_id', discussionId);
+  await getUserClient(token)
+    .from('bookmarks')
+    .delete()
+    .eq('user_id', userId)
+    .eq('discussion_id', discussionId);
 }
 
-export async function listBookmarks(username: string, token?: string): Promise<DiscussionSummary[]> {
+export async function listBookmarks(
+  username: string,
+  token?: string,
+): Promise<DiscussionSummary[]> {
   const authorId = await authorIdForUsername(username);
   if (!authorId || !token) return [];
   const { data, error } = await getUserClient(token)
     .from('bookmarks')
-    .select(`discussion_id, discussion:discussions!bookmarks_discussion_id_fkey(${DISCUSSION_SELECT})`)
+    .select(
+      `discussion_id, discussion:discussions!bookmarks_discussion_id_fkey(${DISCUSSION_SELECT})`,
+    )
     .eq('user_id', authorId);
   if (error || !data) return [];
-  const rows = (data as unknown as Array<{ discussion: DiscussionRow | null }>).map((r) => r.discussion).filter(
-    (d): d is DiscussionRow =>
-      !!d && (d.status === 'published' || d.status === 'locked') && d.published_at !== null,
-  );
+  const rows = (data as unknown as Array<{ discussion: DiscussionRow | null }>)
+    .map((r) => r.discussion)
+    .filter(
+      (d): d is DiscussionRow =>
+        !!d && (d.status === 'published' || d.status === 'locked') && d.published_at !== null,
+    );
   const ids = rows.map((r) => r.id);
-  const [replyMap, voteMap] = await Promise.all([replyCounts(ids), voteCounts('discussion_votes', ids)]);
+  const [replyMap, voteMap] = await Promise.all([
+    replyCounts(ids),
+    voteCounts('discussion_votes', ids),
+  ]);
   return rows.map((row) => mapDiscussion(row, replyMap.get(row.id) ?? 0, voteMap.get(row.id) ?? 0));
 }
 
@@ -1267,7 +1451,10 @@ export async function canAcceptAnswer(
   if (viewer.role === 'moderator' || viewer.role === 'admin') return { ok: true };
   const profile = await findMemberByEmailOrUsername(viewer.username);
   if (!profile || discussion.authorUsername !== profile.username) {
-    return { ok: false, reason: 'Hanya pemilik diskusi atau moderator yang dapat menandai jawaban' };
+    return {
+      ok: false,
+      reason: 'Hanya pemilik diskusi atau moderator yang dapat menandai jawaban',
+    };
   }
   return { ok: true };
 }
@@ -1286,7 +1473,12 @@ export async function setAcceptedReply(
       .select('id,discussion_id,author_id,status')
       .eq('id', replyId)
       .maybeSingle();
-    const row = reply as { id: string; discussion_id: string; author_id: string; status: string } | null;
+    const row = reply as {
+      id: string;
+      discussion_id: string;
+      author_id: string;
+      status: string;
+    } | null;
     if (!row || row.discussion_id !== discussionId || row.status !== 'visible') return null;
   }
   const { error } = await client
@@ -1295,7 +1487,11 @@ export async function setAcceptedReply(
     .eq('id', discussionId);
   if (error) return null;
   if (replyId !== null) {
-    const { data: reply } = await getAnonClient().from('replies').select('author_id').eq('id', replyId).maybeSingle();
+    const { data: reply } = await getAnonClient()
+      .from('replies')
+      .select('author_id')
+      .eq('id', replyId)
+      .maybeSingle();
     const replyAuthorId = (reply as { author_id: string } | null)?.author_id;
     if (replyAuthorId) {
       await client.rpc('award_reputation', {
@@ -1331,8 +1527,16 @@ export async function memberBadges(username: string): Promise<string[]> {
   if (!authorId) return [];
   const badges: string[] = [];
   const [{ count: publishedCount }, { count: replyCount }] = await Promise.all([
-    getAnonClient().from('discussions').select('id', { count: 'exact', head: true }).eq('author_id', authorId).neq('status', 'draft'),
-    getAnonClient().from('replies').select('id', { count: 'exact', head: true }).eq('author_id', authorId).eq('status', 'visible'),
+    getAnonClient()
+      .from('discussions')
+      .select('id', { count: 'exact', head: true })
+      .eq('author_id', authorId)
+      .neq('status', 'draft'),
+    getAnonClient()
+      .from('replies')
+      .select('id', { count: 'exact', head: true })
+      .eq('author_id', authorId)
+      .eq('status', 'visible'),
   ]);
   if ((publishedCount ?? 0) >= 1) badges.push('penanya');
   if ((replyCount ?? 0) >= 1) badges.push('penjawab');
@@ -1342,7 +1546,9 @@ export async function memberBadges(username: string): Promise<string[]> {
     .select('id,accepted_reply_id')
     .not('accepted_reply_id', 'is', null)
     .limit(200);
-  const acceptedIds = ((accepted ?? []) as Array<{ accepted_reply_id: string }>).map((d) => d.accepted_reply_id);
+  const acceptedIds = ((accepted ?? []) as Array<{ accepted_reply_id: string }>).map(
+    (d) => d.accepted_reply_id,
+  );
   if (acceptedIds.length > 0) {
     const { data: ownAccepted } = await getAnonClient()
       .from('replies')
@@ -1373,7 +1579,7 @@ export async function memberBadges(username: string): Promise<string[]> {
       .eq('status', 'visible')
       .limit(500);
     const perCount = new Map<string, number>();
-    for (const r of ((perDiscussion ?? []) as Array<{ discussion_id: string }>)) {
+    for (const r of (perDiscussion ?? []) as Array<{ discussion_id: string }>) {
       perCount.set(r.discussion_id, (perCount.get(r.discussion_id) ?? 0) + 1);
     }
     if ([...perCount.values()].some((c) => c >= 5)) badges.push('diskusi-populer');

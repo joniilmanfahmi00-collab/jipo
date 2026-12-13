@@ -21,13 +21,7 @@ import { checkRateLimit } from '../lib/rate-limit';
 import { verifyTurnstile } from '../lib/turnstile';
 import { loginSchema, signupSchema, updateProfileSchema } from '../lib/validation';
 import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
-import {
-  conflict,
-  internalError,
-  rateLimited,
-  unauthorized,
-  validationError,
-} from '../lib/http';
+import { conflict, internalError, rateLimited, unauthorized, validationError } from '../lib/http';
 
 export const authRoutes = new Hono();
 

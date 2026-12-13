@@ -121,7 +121,12 @@ async function authenticateSupabase(token: string): Promise<AuthUser | null> {
       .eq('id', session.id)
       .maybeSingle();
     if (error || !data) return null;
-    const row = data as { id: string; username: string; display_name: string; role: AuthUser['role'] };
+    const row = data as {
+      id: string;
+      username: string;
+      display_name: string;
+      role: AuthUser['role'];
+    };
     return { id: row.id, username: row.username, displayName: row.display_name, role: row.role };
   } catch {
     return null;

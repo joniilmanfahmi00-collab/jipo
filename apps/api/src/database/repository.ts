@@ -963,7 +963,11 @@ export function setDiscussionVote(userId: string, discussionId: string, _token?:
   return discussionVoteCount(discussionId);
 }
 
-export function removeDiscussionVote(userId: string, discussionId: string, _token?: string): number {
+export function removeDiscussionVote(
+  userId: string,
+  discussionId: string,
+  _token?: string,
+): number {
   getStore().discussionVotes.delete(voteKey(userId, discussionId));
   return discussionVoteCount(discussionId);
 }

@@ -24,11 +24,7 @@ const LIVE =
 
 const API = 'http://localhost:8787';
 
-async function api(
-  method: string,
-  path: string,
-  options?: { body?: unknown; token?: string },
-) {
+async function api(method: string, path: string, options?: { body?: unknown; token?: string }) {
   const headers: Record<string, string> = {};
   if (options?.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options?.token) headers['Authorization'] = `Bearer ${options.token}`;
@@ -46,8 +42,16 @@ const stamp = Date.now().toString(36);
 // ("Email address is invalid"), jadi test live memakai alamat gmail yang
 // jelas-jelas palsu. Hapus user-user ini via dashboard (Authentication →
 // Users) setelah pengujian selesai.
-const userA = { email: `jipo.live.a${stamp}@gmail.com`, username: `livea${stamp}`, password: 'password123' };
-const userB = { email: `jipo.live.b${stamp}@gmail.com`, username: `liveb${stamp}`, password: 'password123' };
+const userA = {
+  email: `jipo.live.a${stamp}@gmail.com`,
+  username: `livea${stamp}`,
+  password: 'password123',
+};
+const userB = {
+  email: `jipo.live.b${stamp}@gmail.com`,
+  username: `liveb${stamp}`,
+  password: 'password123',
+};
 
 let tokenA = '';
 let tokenB = '';
@@ -182,42 +186,45 @@ describe.runIf(LIVE)('supabase live: auth + member write', () => {
   });
 });
 
-describe.runIf(LIVE)('supabase live: moderasi (butuh MOD_EMAIL/MOD_PASSWORD role moderator)', () => {
-  const modEmail = process.env.MOD_EMAIL ?? '';
-  const modPassword = process.env.MOD_PASSWORD ?? '';
+describe.runIf(LIVE)(
+  'supabase live: moderasi (butuh MOD_EMAIL/MOD_PASSWORD role moderator)',
+  () => {
+    const modEmail = process.env.MOD_EMAIL ?? '';
+    const modPassword = process.env.MOD_PASSWORD ?? '';
 
-  it('moderator hide + restore + audit tercatat', async () => {
-    if (!modEmail || !modPassword) {
-      console.warn('SKIP moderasi live: set MOD_EMAIL/MOD_PASSWORD (user dengan role moderator)');
-      return;
-    }
-    const login = await api('POST', '/v1/auth/login', {
-      body: { identifier: modEmail, password: modPassword },
+    it('moderator hide + restore + audit tercatat', async () => {
+      if (!modEmail || !modPassword) {
+        console.warn('SKIP moderasi live: set MOD_EMAIL/MOD_PASSWORD (user dengan role moderator)');
+        return;
+      }
+      const login = await api('POST', '/v1/auth/login', {
+        body: { identifier: modEmail, password: modPassword },
+      });
+      expect(login.response.status).toBe(200);
+      const modToken = (login.body?.data as { token: string }).token;
+
+      const queue = await api('GET', '/v1/moderation/reports?status=open', { token: modToken });
+      expect(queue.response.status).toBe(200);
+      expect(((queue.body?.data as unknown[]) ?? []).length).toBeGreaterThan(0);
+
+      const hide = await api('PATCH', `/v1/moderation/discussions/${discussionId}`, {
+        token: modToken,
+        body: { status: 'hidden', reason: 'Uji live moderasi' },
+      });
+      expect(hide.response.status).toBe(200);
+
+      const gone = await api('GET', `/v1/discussions/${discussionSlug}`);
+      expect(gone.response.status).toBe(404);
+
+      const audit = await api('GET', '/v1/moderation/actions?limit=5', { token: modToken });
+      const actions = audit.body?.data as Array<{ actionType: string }>;
+      expect(actions.some((a) => a.actionType === 'hide')).toBe(true);
+
+      const restore = await api('PATCH', `/v1/moderation/discussions/${discussionId}`, {
+        token: modToken,
+        body: { status: 'published', reason: 'Uji live selesai' },
+      });
+      expect(restore.response.status).toBe(200);
     });
-    expect(login.response.status).toBe(200);
-    const modToken = (login.body?.data as { token: string }).token;
-
-    const queue = await api('GET', '/v1/moderation/reports?status=open', { token: modToken });
-    expect(queue.response.status).toBe(200);
-    expect(((queue.body?.data as unknown[]) ?? []).length).toBeGreaterThan(0);
-
-    const hide = await api('PATCH', `/v1/moderation/discussions/${discussionId}`, {
-      token: modToken,
-      body: { status: 'hidden', reason: 'Uji live moderasi' },
-    });
-    expect(hide.response.status).toBe(200);
-
-    const gone = await api('GET', `/v1/discussions/${discussionSlug}`);
-    expect(gone.response.status).toBe(404);
-
-    const audit = await api('GET', '/v1/moderation/actions?limit=5', { token: modToken });
-    const actions = audit.body?.data as Array<{ actionType: string }>;
-    expect(actions.some((a) => a.actionType === 'hide')).toBe(true);
-
-    const restore = await api('PATCH', `/v1/moderation/discussions/${discussionId}`, {
-      token: modToken,
-      body: { status: 'published', reason: 'Uji live selesai' },
-    });
-    expect(restore.response.status).toBe(200);
-  });
-});
+  },
+);
