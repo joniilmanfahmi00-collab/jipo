@@ -50,15 +50,18 @@ token, atau data moderasi.
 
 ### Auth (member)
 
-| Method | Endpoint             | Keterangan                               |
-| ------ | -------------------- | ---------------------------------------- |
-| POST   | `/v1/auth/signup`    | Daftar anggota baru, mengembalikan token |
-| POST   | `/v1/auth/login`     | Masuk dengan email/username + password   |
-| POST   | `/v1/auth/logout`    | Keluar (stateless, 204)                  |
-| GET    | `/v1/me`             | Profil sendiri termasuk email            |
-| PATCH  | `/v1/me`             | Perbarui profil sendiri                  |
-| GET    | `/v1/me/discussions` | Diskusi sendiri semua status             |
-| GET    | `/v1/me/bookmarks`   | Diskusi yang dibookmark                  |
+| Method | Endpoint                    | Keterangan                                     |
+| ------ | --------------------------- | ---------------------------------------------- |
+| POST   | `/v1/auth/signup`           | Daftar anggota baru, mengembalikan token       |
+| POST   | `/v1/auth/login`            | Masuk dengan email/username + password         |
+| POST   | `/v1/auth/logout`           | Keluar (stateless, 204)                        |
+| GET    | `/v1/me`                    | Profil sendiri termasuk email                  |
+| PATCH  | `/v1/me`                    | Perbarui profil sendiri                        |
+| GET    | `/v1/me/discussions`        | Diskusi sendiri semua status                   |
+| GET    | `/v1/me/bookmarks`          | Diskusi yang dibookmark                        |
+| PATCH  | `/v1/me/password`           | Ganti password (sesi aktif)                    |
+| POST   | `/v1/auth/recovery`         | Minta tautan reset password (rate limit ketat) |
+| POST   | `/v1/auth/recovery/confirm` | Verifikasi kode + set password baru            |
 
 Semua endpoint `/v1/me*` membutuhkan header `Authorization: Bearer <token>`.
 Signup/login dibatasi rate limit per IP; signup dan tulis konten melewati

@@ -22,7 +22,12 @@
       discussions: OwnDiscussionSummary[];
       bookmarks: DiscussionSummary[];
     };
-    form?: { message?: string; saved?: boolean } | null;
+    form?: {
+      message?: string;
+      saved?: boolean;
+      passwordMessage?: string;
+      passwordOk?: boolean;
+    } | null;
   } = $props();
 
   let pending = $state(false);
@@ -157,6 +162,68 @@
         class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-60"
       >
         {pending ? 'Menyimpan…' : 'Simpan profil'}
+      </button>
+    </form>
+  </section>
+
+  <section aria-labelledby="keamanan" class="mt-10">
+    <h2 id="keamanan" class="text-lg font-semibold tracking-tight">Keamanan</h2>
+    {#if form?.passwordMessage}
+      <p
+        role={form.passwordOk ? 'status' : 'alert'}
+        class="mt-3 rounded-lg border px-3 py-2 text-sm {form.passwordOk
+          ? 'border-green-200 bg-green-50 text-green-800'
+          : 'border-red-200 bg-red-50 text-red-800'}"
+      >
+        {form.passwordMessage}
+      </p>
+    {/if}
+    <form
+      method="POST"
+      action="?/changePassword"
+      class="mt-4 space-y-4 rounded-2xl border border-line bg-surface p-5"
+      use:enhance={() => {
+        pending = true;
+        return async ({ update }) => {
+          pending = false;
+          await update();
+        };
+      }}
+    >
+      <div class="grid gap-4 md:grid-cols-2">
+        <div>
+          <label for="newPassword" class="mb-1 block text-sm font-medium">Password baru</label>
+          <input
+            id="newPassword"
+            name="newPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength={8}
+            class="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+          />
+        </div>
+        <div>
+          <label for="newPasswordConfirm" class="mb-1 block text-sm font-medium">
+            Ulangi password baru
+          </label>
+          <input
+            id="newPasswordConfirm"
+            name="newPasswordConfirm"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength={8}
+            class="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+          />
+        </div>
+      </div>
+      <button
+        type="submit"
+        disabled={pending}
+        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-60"
+      >
+        {pending ? 'Menyimpan…' : 'Ganti password'}
       </button>
     </form>
   </section>

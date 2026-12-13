@@ -7,6 +7,7 @@ import {
   getPasswordHash,
   isEmailTaken,
   isUsernameTaken,
+  setPasswordHash,
 } from '../database/repository';
 import {
   getSelfProfile,
@@ -15,11 +16,24 @@ import {
   updateMemberProfile,
 } from '../database/provider';
 import { hashPassword, verifyPassword } from '../lib/password';
-import { signSessionToken } from '../lib/tokens';
-import { getAnonClient, useSupabase, verifySupabaseToken } from '../lib/supabase';
+import { signRecoveryToken, signSessionToken, verifySessionToken } from '../lib/tokens';
+import {
+  getAnonClient,
+  siteUrlForEmail,
+  updateUserPassword,
+  useSupabase,
+  verifySupabaseToken,
+} from '../lib/supabase';
 import { checkRateLimit } from '../lib/rate-limit';
 import { verifyTurnstile } from '../lib/turnstile';
-import { loginSchema, signupSchema, updateProfileSchema } from '../lib/validation';
+import {
+  changePasswordSchema,
+  loginSchema,
+  recoveryConfirmSchema,
+  recoveryRequestSchema,
+  signupSchema,
+  updateProfileSchema,
+} from '../lib/validation';
 import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
 import { conflict, internalError, rateLimited, unauthorized, validationError } from '../lib/http';
 
@@ -238,4 +252,116 @@ authRoutes.get('/me/bookmarks', requireAuth, async (c) => {
   const username = member?.username ?? user.username;
   const token = getBearerToken(c) ?? undefined;
   return c.json({ data: await listBookmarks(username, token) });
+});
+
+// ---------------------------------------------------------------------------
+// Password reset (M5)
+// ---------------------------------------------------------------------------
+
+authRoutes.post('/auth/recovery', async (c) => {
+  const ip = clientIp(c);
+  const gate = rateLimitOrReject(`recovery:${ip}`, 5, 60 * 60 * 1000);
+  if (!gate.allowed) return rateLimited(c, gate.retryAfter);
+
+  const parsed = recoveryRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return validationError(c, 'Email tidak valid', parsed.error.issues);
+  }
+
+  if (useSupabase()) {
+    // Supabase tidak membocorkan apakah email terdaftar — selalu 200.
+    await getAnonClient().auth.resetPasswordForEmail(parsed.data.email, {
+      redirectTo: `${siteUrlForEmail()}/reset-password`,
+    });
+    return c.json({
+      data: { message: 'Jika email terdaftar, tautan reset sudah dikirim. Cek kotak masuk kamu.' },
+    });
+  }
+
+  // Mode lokal dev-only: tanpa email provider. Token dicetak ke log server
+  // agar alur tetap bisa diuji; JANGAN lakukan ini di production.
+  const member = await findMemberByEmailOrUsername(parsed.data.email);
+  if (!member) {
+    return c.json({
+      data: { message: 'Jika email terdaftar, tautan reset sudah dikirim. Cek kotak masuk kamu.' },
+    });
+  }
+  const { token } = await signRecoveryToken({
+    sub: member.id,
+    username: member.username,
+    displayName: member.displayName,
+    role: member.role,
+  });
+  console.log(`[dev-only] recovery link untuk ${member.email}: /reset-password?code=${token}`);
+  return c.json({
+    data: {
+      message: 'Mode lokal: token reset dicetak di log server (dev-only).',
+      code: token,
+    },
+  });
+});
+
+authRoutes.post('/auth/recovery/confirm', async (c) => {
+  const parsed = recoveryConfirmSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return validationError(c, 'Data reset tidak valid', parsed.error.issues);
+  }
+
+  if (useSupabase()) {
+    const { data, error } = await getAnonClient().auth.exchangeCodeForSession(parsed.data.code);
+    if (error || !data.session) {
+      return validationError(c, 'Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.');
+    }
+    const updateError = await updateUserPassword(data.session.access_token, parsed.data.password);
+    if (updateError) {
+      return validationError(c, `Gagal mengatur password: ${updateError}`);
+    }
+    const profile = await getSelfProfile(data.user.id, data.user.email ?? null);
+    if (!profile) return internalError(c);
+    return c.json({
+      data: {
+        user: toAuthUser(profile),
+        token: data.session.access_token,
+        expiresAt: new Date((data.session.expires_at ?? 0) * 1000).toISOString(),
+      },
+    });
+  }
+
+  const payload = await verifySessionToken(parsed.data.code);
+  if (!payload) {
+    return validationError(c, 'Tautan reset tidak valid atau kedaluwarsa. Minta tautan baru.');
+  }
+  const member = await findMemberByEmailOrUsername(payload.username);
+  if (!member || member.id !== payload.sub) {
+    return unauthorized(c, 'Sesi reset tidak valid');
+  }
+  const ok = setPasswordHash(member.id, hashPassword(parsed.data.password));
+  if (!ok) return internalError(c);
+  const { token, expiresAt } = await signSessionToken({
+    sub: member.id,
+    username: member.username,
+    displayName: member.displayName,
+    role: member.role,
+  });
+  return c.json({ data: { user: await authUserFromMember(member), token, expiresAt } });
+});
+
+authRoutes.patch('/me/password', requireAuth, async (c) => {
+  const user = c.get('user') as AuthUser;
+  const token = getBearerToken(c);
+  if (!token) return unauthorized(c, 'Sesi tidak valid');
+  const parsed = changePasswordSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return validationError(c, 'Password tidak valid', parsed.error.issues);
+  }
+
+  if (useSupabase()) {
+    const updateError = await updateUserPassword(token, parsed.data.password);
+    if (updateError) return validationError(c, `Gagal mengganti password: ${updateError}`);
+    return c.json({ data: { changed: true } });
+  }
+
+  const ok = setPasswordHash(user.id, hashPassword(parsed.data.password));
+  if (!ok) return unauthorized(c, 'Sesi tidak valid');
+  return c.json({ data: { changed: true } });
 });

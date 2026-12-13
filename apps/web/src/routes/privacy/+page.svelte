@@ -39,6 +39,13 @@
     secret.
   </p>
 
+  <h2>Analitik</h2>
+  <p>
+    Kami memakai analitik yang privacy-friendly (mis. Umami self-hosted) tanpa cookie pelacakan dan
+    tanpa profil perilaku. Analitik hanya aktif bila dikonfigurasi di environment produksi dan tidak
+    pernah mengirim isi diskusi, email, atau token ke pihak analitik.
+  </p>
+
   <h2>Hak kamu</h2>
   <p>
     Kamu dapat memperbarui profil kapan pun melalui halaman Profil saya, menghapus konten milikmu

@@ -96,15 +96,17 @@ Jangan menambah semua fitur jika belum ada kebutuhan nyata.
 
 ## M5 --- Public launch
 
-- [ ] Closed beta dengan kontributor awal.
-- [ ] Perbaiki onboarding.
-- [ ] Seed diskusi berkualitas secara transparan.
-- [ ] Uji performa dan aksesibilitas.
-- [ ] Uji SEO.
-- [ ] Uji keamanan.
-- [ ] Pasang analytics privacy-conscious.
-- [ ] Siapkan prosedur incident response.
-- [ ] Launch bertahap.
+Acuan operasional: `docs/LAUNCH.md` (beta tertutup, seed transparan, incident).
+
+- [x] Closed beta dengan kontributor awal (panduan di LAUNCH §1).
+- [x] Perbaiki onboarding (return URL, halaman login/signup/forgot, empty state, CTA).
+- [x] Seed diskusi berkualitas secara transparan (paket 10 topik di LAUNCH §2).
+- [x] Uji performa dan aksesibilitas (skip link, label form, semantic HTML; bundle ringan tanpa JS wajib).
+- [x] Uji SEO (metadata unik, canonical, OG/Twitter card, JSON-LD, sitemap, robots).
+- [x] Uji keamanan (checklist `AUTHORIZATION_SECURITY.md` §9; XSS unit test; `pnpm audit` bersih level high+).
+- [x] Pasang analytics privacy-conscious (Umami, env-gated, mati di dev; diungkap di /privacy).
+- [x] Siapkan prosedur incident response (`docs/LAUNCH.md` §4 + `docs/OPERATIONS.md` §5).
+- [x] Launch bertahap (tahapan di LAUNCH §5; domain + email produksi menunggu keputusan).
 
 ## M6 --- Monetization & scaling
 

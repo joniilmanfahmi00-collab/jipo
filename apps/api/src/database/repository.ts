@@ -413,6 +413,13 @@ export function getPasswordHash(userId: string): string | null {
   return getStore().credentials.get(userId)?.passwordHash ?? null;
 }
 
+export function setPasswordHash(userId: string, passwordHash: string): boolean {
+  const record = getStore().credentials.get(userId);
+  if (!record) return false;
+  record.passwordHash = passwordHash;
+  return true;
+}
+
 export function updateMemberProfile(
   userId: string,
   patch: {

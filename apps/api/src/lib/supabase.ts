@@ -65,6 +65,45 @@ export interface SupabaseSessionUser {
   displayName: string | null;
 }
 
+/** URL kanonis situs untuk tautan email Auth (reset password). */
+export function siteUrlForEmail(): string {
+  const raw = process.env.SITE_URL ?? 'http://localhost:5173';
+  return raw.replace(/\/$/, '');
+}
+
+/**
+ * Ganti password user yang sedang login (Supabase Auth).
+ * Memakai fetch langsung ke PUT /auth/v1/user dengan JWT milik user —
+ * `supabase.auth.updateUser` butuh session object, sedangkan endpoint ini
+ * cukup dengan Bearer token.
+ */
+export async function updateUserPassword(
+  token: string,
+  newPassword: string,
+): Promise<string | null> {
+  const url = supabaseUrl();
+  const key = supabaseAnonKey();
+  if (!url || !key) return 'Konfigurasi Supabase belum lengkap';
+  try {
+    const response = await fetch(`${url}/auth/v1/user`, {
+      method: 'PUT',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ password: newPassword }),
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as { msg?: string } | null;
+      return body?.msg ?? `Gagal mengganti password (${response.status})`;
+    }
+    return null;
+  } catch {
+    return 'Tidak dapat menghubungi layanan autentikasi';
+  }
+}
+
 /**
  * Verifikasi token Supabase via Auth API (mendukung HS256 legacy maupun
  * JWT signing keys baru — tanpa perlu secret di backend).

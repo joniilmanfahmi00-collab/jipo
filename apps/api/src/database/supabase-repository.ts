@@ -719,7 +719,6 @@ async function getDiscussionRowById(id: string, token?: string): Promise<Discuss
 
 export async function getDiscussionById(
   id: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   token?: string,
 ): Promise<import('./records').DiscussionRecord | null> {
   const row = await getDiscussionRowById(id, token);

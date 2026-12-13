@@ -204,4 +204,17 @@ export const updateProfileSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, 'Tidak ada perubahan');
 
+export const recoveryRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export const recoveryConfirmSchema = z.object({
+  code: z.string().min(10, 'Kode reset tidak valid').max(2000),
+  password: passwordSchema,
+});
+
+export const changePasswordSchema = z.object({
+  password: passwordSchema,
+});
+
 export type SignupInput = z.infer<typeof signupSchema>;

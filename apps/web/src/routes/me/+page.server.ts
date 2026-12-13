@@ -51,4 +51,34 @@ export const actions: Actions = {
     }
     return { saved: true };
   },
+
+  changePassword: async ({ fetch, request, locals }) => {
+    if (!locals.token) throw redirect(303, '/login?next=%2Fme');
+    const form = await request.formData();
+    const password = String(form.get('newPassword') ?? '');
+    const confirm = String(form.get('newPasswordConfirm') ?? '');
+    if (password.length < 8) {
+      return fail(400, { passwordMessage: 'Password minimal 8 karakter.', passwordOk: false });
+    }
+    if (password !== confirm) {
+      return fail(400, { passwordMessage: 'Konfirmasi password tidak sama.', passwordOk: false });
+    }
+    const result = await callApi<{ changed: boolean }>(
+      fetch,
+      PUBLIC_API_BASE_URL,
+      '/v1/me/password',
+      {
+        method: 'PATCH',
+        token: locals.token,
+        body: { password },
+      },
+    );
+    if (!result.ok) {
+      return fail(400, {
+        passwordMessage: result.message ?? 'Gagal mengganti password.',
+        passwordOk: false,
+      });
+    }
+    return { passwordMessage: 'Password berhasil diganti.', passwordOk: true };
+  },
 };

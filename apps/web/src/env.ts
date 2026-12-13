@@ -15,4 +15,14 @@ export const variables = defineEnvVars({
     schema: (value) => value ?? 'http://localhost:5173',
     description: 'URL kanonis situs untuk metadata SEO, sitemap, dan robots.',
   },
+  PUBLIC_UMAMI_URL: {
+    public: true,
+    schema: (value) => value || undefined,
+    description: 'Base URL instance Umami (opsional; analytics mati bila kosong).',
+  },
+  PUBLIC_UMAMI_WEBSITE_ID: {
+    public: true,
+    schema: (value) => value || undefined,
+    description: 'Website ID Umami (opsional; analytics mati bila kosong).',
+  },
 });

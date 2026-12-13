@@ -30,6 +30,20 @@ export async function signSessionToken(payload: Omit<TokenPayload, 'exp'>): Prom
   return { token, expiresAt: new Date(expiresAtSeconds * 1000).toISOString() };
 }
 
+/** Token reset password lokal (dev-only): berlaku 15 menit, sekali pakai secara logis. */
+export async function signRecoveryToken(payload: Omit<TokenPayload, 'exp'>): Promise<{
+  token: string;
+  expiresAt: string;
+}> {
+  const expiresAtSeconds = Math.floor(Date.now() / 1000) + 15 * 60;
+  const token = await honoSign(
+    { ...payload, purpose: 'account-recovery', exp: expiresAtSeconds },
+    jwtSecret(),
+    'HS256',
+  );
+  return { token, expiresAt: new Date(expiresAtSeconds * 1000).toISOString() };
+}
+
 export async function verifySessionToken(token: string): Promise<TokenPayload | null> {
   try {
     const decoded = (await honoVerify(token, jwtSecret(), 'HS256')) as unknown;

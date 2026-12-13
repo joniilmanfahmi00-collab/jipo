@@ -52,6 +52,7 @@ mengganggu konten atau merusak kepercayaan komunitas.
 - `UI_UX.md`: prinsip desain dan halaman utama.
 - `MODERATION.md`: kebijakan komunitas dan alur moderasi.
 - `MONETIZATION.md`: kebijakan iklan yang tidak mengganggu.
+- `LAUNCH.md`: panduan beta, seed transparan, dan launch bertahap.
 - `DEPLOYMENT.md`: konfigurasi lingkungan dan deployment.
 - `ROADMAP.md`: tahapan implementasi.
 - `AGENT.md`: instruksi kerja untuk coding agent.
