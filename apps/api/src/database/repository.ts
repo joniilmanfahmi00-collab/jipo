@@ -16,6 +16,7 @@ import type {
   Tag,
 } from '@jipo/contracts';
 import { REPUTATION_POINTS, getStore, resetStore, voteKey } from './store';
+import { avatarUrlFor } from '../lib/avatars';
 import type {
   ModerationActionRecord,
   ReportRecord,
@@ -62,6 +63,7 @@ function toMemberSummary(member: MemberRecord): MemberSummary {
     username: member.username,
     displayName: member.displayName,
     role: member.role,
+    avatarUrl: avatarUrlFor(member.avatar_path),
   };
 }
 
@@ -449,7 +451,15 @@ export function authUserFromMember(member: MemberRecord): AuthUser {
     username: member.username,
     displayName: member.displayName,
     role: member.role,
+    avatarUrl: avatarUrlFor(member.avatar_path),
   };
+}
+
+export function setAvatarPath(userId: string, avatarPath: string | null): MemberRecord | null {
+  const member = findMemberById(userId);
+  if (!member) return null;
+  member.avatar_path = avatarPath;
+  return member;
 }
 
 export function getSelfProfile(userId: string, _email?: string | null): SelfProfile | null {

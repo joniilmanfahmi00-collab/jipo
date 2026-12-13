@@ -16,6 +16,7 @@ import type {
   Tag,
 } from '@jipo/contracts';
 import { getAnonClient, getUserClient } from '../lib/supabase';
+import { avatarUrlFor } from '../lib/avatars';
 import { REPUTATION_POINTS } from './store';
 import { toExcerpt } from './repository';
 import type { ReportRecord } from './moderation-records';
@@ -41,6 +42,7 @@ interface ProfileRow {
   bio: string | null;
   website_url: string | null;
   github_url: string | null;
+  avatar_path: string | null;
   role: AuthUser['role'];
   created_at: string;
 }
@@ -418,7 +420,7 @@ export async function listTags(): Promise<Tag[]> {
 export async function getMemberProfile(username: string): Promise<MemberProfile | null> {
   const { data, error } = await getAnonClient()
     .from('profiles')
-    .select('id,username,display_name,bio,website_url,github_url,role,created_at')
+    .select('id,username,display_name,bio,website_url,github_url,avatar_path,role,created_at')
     .eq('username', username)
     .maybeSingle();
   if (error || !data) return null;
@@ -431,6 +433,7 @@ export async function getMemberProfile(username: string): Promise<MemberProfile 
     username: row.username,
     displayName: row.display_name,
     role: row.role,
+    avatarUrl: avatarUrlFor(row.avatar_path),
     bio: row.bio,
     websiteUrl: row.website_url,
     githubUrl: row.github_url,

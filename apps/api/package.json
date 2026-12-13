@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@hono/node-server": "^2.1.11",
     "@jipo/contracts": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",

@@ -47,6 +47,7 @@ export interface MemberSummary {
   username: string;
   displayName: string;
   role: MemberRole;
+  avatarUrl?: string | null;
 }
 
 export interface MemberProfile extends MemberSummary {
@@ -56,6 +57,7 @@ export interface MemberProfile extends MemberSummary {
   joinedAt: string;
   reputation: number;
   badges: string[];
+  avatarUrl: string | null;
 }
 
 export interface MemberDirectoryEntry extends MemberSummary {
@@ -133,6 +135,7 @@ export interface AuthUser {
   username: string;
   displayName: string;
   role: MemberRole;
+  avatarUrl?: string | null;
 }
 
 /** Profil sendiri: profil publik + email. */
