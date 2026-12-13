@@ -1,15 +1,14 @@
 # Netlify deployment untuk aplikasi web (SvelteKit + adapter-netlify).
-# Domain kanonis + redirect /api/* ke API menunggu keputusan domain (lihat M0).
+# Jalankan dari root monorepo agar pnpm workspace terdeteksi.
 
 [build]
-  base = "apps/web"
   command = "pnpm --filter @jipo/web build"
   publish = "apps/web/build"
 
 [build.environment]
   NODE_VERSION = "24"
 
-# TODO(M0): setelah domain diputuskan, tambahkan:
+# TODO(domain): setelah domain diputuskan, tambahkan proxy API bila diinginkan:
 # [[redirects]]
 #   from = "/api/*"
 #   to = "https://api.<domain>/:splat"

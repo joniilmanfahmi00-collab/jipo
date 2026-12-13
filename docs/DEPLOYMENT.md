@@ -94,6 +94,17 @@ dan usage dashboard sebelum launch.
 - Batasi CORS ke domain web yang sah.
 - Uji worker lokal sebelum deploy.
 
+### Status deploy (Des 2026)
+
+- Worker dev/produksi awal: `jipo-api` di
+  `https://jipo-api.nazilahsyifahikmatun.workers.dev`.
+- Secret yang sudah dipasang via `wrangler secret`: `SUPABASE_URL`,
+  `SUPABASE_ANON_KEY`.
+- Vars di `wrangler.jsonc`: `AUTH_PROVIDER=supabase`, `ALLOWED_ORIGINS`,
+  `SITE_URL` (perbarui `ALLOWED_ORIGINS` setelah URL Netlify diketahui).
+- Verifikasi: `GET /v1/health` → `200 ok`; `GET /v1/categories` → 13;
+  `GET /v1/tags` → 14; tulis anonim → 401.
+
 ## 6. Supabase
 
 - Buat project sesuai environment.

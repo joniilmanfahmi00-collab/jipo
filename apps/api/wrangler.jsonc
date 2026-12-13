@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
+    "AUTH_PROVIDER": "supabase",
     "ALLOWED_ORIGINS": "http://localhost:5173",
-  },
+    "SITE_URL": "http://localhost:5173"
+  }
 }
