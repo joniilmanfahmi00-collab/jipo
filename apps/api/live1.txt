@@ -1,0 +1,158 @@
+
+ RUN  v5.1.2 D:/app_buatan/aplikasi-nodejs/forum/apps/api
+
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > signup + login menghasilkan token Supabase 50ms
+   ΓåÆ expected 400 to be 201 // Object.is equality
+stderr | test/supabase-live.test.ts > supabase live: moderasi (butuh MOD_EMAIL/MOD_PASSWORD role moderator) > moderator hide + restore + audit tercatat
+SKIP moderasi live: set MOD_EMAIL/MOD_PASSWORD (user dengan role moderator)
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > profil sendiri memuat email + reputasi awal 0 11ms
+
+   ΓåÆ expected 401 to be 200 // Object.is equality
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > membuat diskusi published (+5 reputasi) 9ms
+   ΓåÆ expected 401 to be 201 // Object.is equality
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > draft tidak terlihat publik maupun user lain 10ms
+   ΓåÆ Cannot read properties of undefined (reading 'slug')
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > balasan + vote + bookmark + accepted answer 7ms
+   ΓåÆ expected 404 to be 201 // Object.is equality
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > report masuk antrean + duplikat ditolak 10ms
+   ΓåÆ expected 401 to be 201 // Object.is equality
+ ├ù test/supabase-live.test.ts > supabase live: auth + member write > member biasa ditolak masuk area moderasi 6ms
+   ΓåÆ expected 401 to be 403 // Object.is equality
+ Γ£ô test/supabase-live.test.ts > supabase live: moderasi (butuh MOD_EMAIL/MOD_PASSWORD role moderator) > moderator hide + restore + audit tercatat 6ms
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ» Failed Tests 7 ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > signup + login menghasilkan token Supabase
+AssertionError: expected 400 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 400
+
+ Γ¥» test/supabase-live.test.ts:68:38
+     66|         );
+     67|       }
+     68|       expect(signup.response.status).toBe(201);
+       |                                      ^
+     69|       const data = signup.body?.data as { token: string; user: { usernΓÇª
+     70|       expect(data.token.length).toBeGreaterThan(20);
+
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[1/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > profil sendiri memuat email + reputasi awal 0
+AssertionError: expected 401 to be 200 // Object.is equality
+
+- Expected
++ Received
+
+- 200
++ 401
+
+ Γ¥» test/supabase-live.test.ts:89:32
+     87|   it('profil sendiri memuat email + reputasi awal 0', async () => {
+     88|     const me = await api('GET', '/v1/me', { token: tokenA });
+     89|     expect(me.response.status).toBe(200);
+       |                                ^
+     90|     const profile = me.body?.data as { email: string; reputation: numbΓÇª
+     91|     expect(profile.email).toBe(userA.email);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[2/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > membuat diskusi published (+5 reputasi)
+AssertionError: expected 401 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 401
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 1 passed (8)
+   Start at  19:34:39
+   Duration  1.15s (tests 69%, import 15%, transform 8%, worker 7%)
+ Γ¥» test/supabase-live.test.ts:105:37
+    103|       },
+    104|     });
+    105|     expect(created.response.status).toBe(201);
+       |                                     ^
+    106|     const data = created.body?.data as { id: string; slug: string };
+    107|     discussionId = data.id;
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[3/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > draft tidak terlihat publik maupun user lain
+TypeError: Cannot read properties of undefined (reading 'slug')
+ Γ¥» test/supabase-live.test.ts:125:57
+    123|       },
+    124|     });
+    125|     const slug = (draft.body?.data as { slug: string }).slug;
+       |                                                         ^
+    126|     const pub = await api('GET', `/v1/discussions/${slug}`);
+    127|     expect(pub.response.status).toBe(404);
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[4/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > balasan + vote + bookmark + accepted answer
+AssertionError: expected 404 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 404
+
+ Γ¥» test/supabase-live.test.ts:139:38
+    137|       body: { body: 'Balasan live yang cukup panjang agar valid.' },
+    138|     });
+    139|     expect(replyRes.response.status).toBe(201);
+       |                                      ^
+    140|     replyId = (replyRes.body?.data as { id: string }).id;
+    141|
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[5/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > report masuk antrean + duplikat ditolak
+AssertionError: expected 401 to be 201 // Object.is equality
+
+- Expected
++ Received
+
+- 201
++ 401
+
+ Γ¥» test/supabase-live.test.ts:166:36
+    164|       body: { targetType: 'discussion', targetId: discussionId, reasonΓÇª
+    165|     });
+    166|     expect(report.response.status).toBe(201);
+       |                                    ^
+    167|
+    168|     const dup = await api('POST', '/v1/reports', {
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[6/7]ΓÄ»
+
+ FAIL  test/supabase-live.test.ts > supabase live: auth + member write > member biasa ditolak masuk area moderasi
+AssertionError: expected 401 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 401
+
+ Γ¥» test/supabase-live.test.ts:177:33
+    175|   it('member biasa ditolak masuk area moderasi', async () => {
+    176|     const res = await api('GET', '/v1/moderation/reports', { token: toΓÇª
+    177|     expect(res.response.status).toBe(403);
+       |                                 ^
+    178|   });
+    179| });
+
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[7/7]ΓÄ»
+
+
+undefined
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run test/supabase-live.test.ts "--reporter=verbose"

@@ -47,6 +47,18 @@ export const actions: Actions = {
       });
     }
 
+    // Mode Supabase dengan verifikasi email aktif: belum ada sesi, minta cek email.
+    if (!result.data.token) {
+      return fail(400, {
+        message:
+          (result.data as { message?: string }).message ??
+          'Pendaftaran diterima. Cek email untuk verifikasi sebelum masuk.',
+        values: { ...values, password: '' },
+        fieldErrors: {} as Record<string, string>,
+        verifyEmail: true,
+      });
+    }
+
     setSessionCookie(cookies, result.data.token);
     throw redirect(303, next);
   },

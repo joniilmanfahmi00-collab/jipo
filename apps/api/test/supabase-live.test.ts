@@ -42,8 +42,12 @@ async function api(
 }
 
 const stamp = Date.now().toString(36);
-const userA = { email: `livea${stamp}@example.com`, username: `livea${stamp}`, password: 'password123' };
-const userB = { email: `liveb${stamp}@example.com`, username: `liveb${stamp}`, password: 'password123' };
+// Catatan: Supabase Auth menolak domain contoh seperti example.com
+// ("Email address is invalid"), jadi test live memakai alamat gmail yang
+// jelas-jelas palsu. Hapus user-user ini via dashboard (Authentication →
+// Users) setelah pengujian selesai.
+const userA = { email: `jipo.live.a${stamp}@gmail.com`, username: `livea${stamp}`, password: 'password123' };
+const userB = { email: `jipo.live.b${stamp}@gmail.com`, username: `liveb${stamp}`, password: 'password123' };
 
 let tokenA = '';
 let tokenB = '';

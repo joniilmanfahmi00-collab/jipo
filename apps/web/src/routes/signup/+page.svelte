@@ -37,8 +37,10 @@
   >
     {#if form?.message}
       <p
-        role="alert"
-        class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+        role={form?.verifyEmail ? 'status' : 'alert'}
+        class="rounded-lg border px-3 py-2 text-sm {form?.verifyEmail
+          ? 'border-green-200 bg-green-50 text-green-800'
+          : 'border-red-200 bg-red-50 text-red-800'}"
       >
         {form.message}
       </p>
