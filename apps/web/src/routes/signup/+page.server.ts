@@ -27,6 +27,7 @@ export const actions: Actions = {
         message: 'Semua field wajib diisi.',
         values,
         fieldErrors: {} as Record<string, string>,
+        verifyEmail: false,
       });
     }
 
@@ -44,6 +45,7 @@ export const actions: Actions = {
         message: result.message ?? 'Pendaftaran gagal.',
         values: { ...values, password: '' },
         fieldErrors: result.fieldErrors,
+        verifyEmail: false,
       });
     }
 
