@@ -2,6 +2,8 @@ import type { Context, Next } from 'hono';
 import type { AuthUser } from '@jipo/contracts';
 import { verifySessionToken } from '../lib/tokens';
 import { apiError } from '../lib/http';
+import { avatarUrlFor } from '../lib/avatars';
+import { findMemberByUsernameStrict } from '../database/repository';
 import { getAnonClient, useSupabase, verifySupabaseToken } from '../lib/supabase';
 
 declare module 'hono' {
@@ -90,11 +92,14 @@ async function authenticate(c: Context): Promise<AuthUser | null> {
   if (useSupabase()) return authenticateSupabase(token);
   const payload = await verifySessionToken(token);
   if (!payload) return null;
+  const member = await findMemberByUsernameStrict(payload.username);
+  if (!member || member.id !== payload.sub) return null;
   return {
     id: payload.sub,
     username: payload.username,
     displayName: payload.displayName,
     role: payload.role,
+    avatarUrl: avatarUrlFor(member.avatarPath),
   };
 }
 
@@ -108,7 +113,7 @@ async function authenticateSupabase(token: string): Promise<AuthUser | null> {
   try {
     const { data, error } = await getAnonClient()
       .from('profiles')
-      .select('id, username, display_name, role')
+      .select('id, username, display_name, role, avatar_path')
       .eq('id', session.id)
       .maybeSingle();
     if (error || !data) return null;
@@ -117,8 +122,15 @@ async function authenticateSupabase(token: string): Promise<AuthUser | null> {
       username: string;
       display_name: string;
       role: AuthUser['role'];
+      avatar_path: string | null;
     };
-    return { id: row.id, username: row.username, displayName: row.display_name, role: row.role };
+    return {
+      id: row.id,
+      username: row.username,
+      displayName: row.display_name,
+      role: row.role,
+      avatarUrl: avatarUrlFor(row.avatar_path),
+    };
   } catch {
     return null;
   }

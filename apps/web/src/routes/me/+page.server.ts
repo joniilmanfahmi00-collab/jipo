@@ -81,4 +81,35 @@ export const actions: Actions = {
     }
     return { passwordMessage: 'Password berhasil diganti.', passwordOk: true };
   },
+
+  uploadAvatar: async ({ fetch, request, locals }) => {
+    if (!locals.token) throw redirect(303, '/login?next=%2Fme');
+    const form = await request.formData();
+    const file = form.get('avatar');
+    if (!(file instanceof File) || file.size === 0) {
+      return fail(400, { avatarMessage: 'Pilih file gambar terlebih dahulu.', avatarOk: false });
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return fail(400, { avatarMessage: 'Ukuran gambar maksimal 2MB.', avatarOk: false });
+    }
+    const forward = new FormData();
+    forward.set('avatar', file, file.name);
+    const result = await callApi<{ avatarUrl: string | null }>(
+      fetch,
+      PUBLIC_API_BASE_URL,
+      '/v1/me/avatar',
+      { method: 'POST', token: locals.token, formData: forward },
+    );
+    if (!result.ok) {
+      const unavailable =
+        result.status === 503
+          ? 'Upload avatar belum dikonfigurasi (R2 belum disetel).'
+          : (result.message ?? 'Gagal mengunggah avatar.');
+      return fail(result.status === 503 ? 503 : 400, {
+        avatarMessage: unavailable,
+        avatarOk: false,
+      });
+    }
+    return { avatarMessage: 'Foto profil berhasil diperbarui.', avatarOk: true };
+  },
 };

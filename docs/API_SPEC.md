@@ -60,6 +60,7 @@ token, atau data moderasi.
 | GET    | `/v1/me/discussions`        | Diskusi sendiri semua status                   |
 | GET    | `/v1/me/bookmarks`          | Diskusi yang dibookmark                        |
 | PATCH  | `/v1/me/password`           | Ganti password (sesi aktif)                    |
+| POST   | `/v1/me/avatar`             | Unggah avatar (multipart, maks 2MB, butuh R2)  |
 | POST   | `/v1/auth/recovery`         | Minta tautan reset password (rate limit ketat) |
 | POST   | `/v1/auth/recovery/confirm` | Verifikasi kode + set password baru            |
 

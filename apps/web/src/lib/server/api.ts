@@ -23,7 +23,13 @@ export async function callApi<T>(
   fetchImpl: typeof fetch,
   baseUrl: string,
   path: string,
-  options?: { method?: string; body?: unknown; token?: string | null; params?: QueryParams },
+  options?: {
+    method?: string;
+    body?: unknown;
+    formData?: FormData;
+    token?: string | null;
+    params?: QueryParams;
+  },
 ): Promise<ApiResult<T>> {
   let response: Response;
   try {
@@ -39,7 +45,12 @@ export async function callApi<T>(
         ...(options?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(options?.token ? { Authorization: `Bearer ${options.token}` } : {}),
       },
-      body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options?.formData !== undefined
+          ? options.formData
+          : options?.body !== undefined
+            ? JSON.stringify(options.body)
+            : undefined,
     });
   } catch {
     return {

@@ -1,7 +1,9 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import type { Category, Tag } from '@jipo/contracts';
+  import MarkdownEditor from '#lib/components/MarkdownEditor.svelte';
   import Seo from '#lib/components/Seo.svelte';
+  import TagInput from '#lib/components/TagInput.svelte';
 
   let {
     data,
@@ -22,7 +24,7 @@
     };
     form?: {
       message?: string;
-      values?: { title: string; category: string; tags: string[]; body: string; status: string };
+      values?: { title: string; category: string; tags: string; body: string; status: string };
       fieldErrors?: Record<string, string>;
     } | null;
   } = $props();
@@ -32,11 +34,12 @@
     form?.values ?? {
       title: data.record.title,
       category: data.record.category.slug,
-      tags: data.record.tags.map((tag) => tag.slug),
+      tags: data.record.tags.map((tag) => tag.slug).join(', '),
       body: data.record.body,
       status: data.record.status,
     },
   );
+  const suggestionSlugs = $derived(data.tags.map((tag) => tag.slug));
 </script>
 
 <Seo
@@ -129,39 +132,15 @@
       </fieldset>
     </div>
 
-    <fieldset>
-      <legend class="mb-1 text-sm font-medium">Tag (maksimal 5)</legend>
-      <div class="flex flex-wrap gap-2">
-        {#each data.tags as tag}
-          <label
-            class="cursor-pointer rounded-full border px-3 py-1 text-xs has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent"
-          >
-            <input
-              type="checkbox"
-              name="tags"
-              value={tag.slug}
-              checked={values.tags.includes(tag.slug)}
-              class="sr-only"
-            />
-            #{tag.name}
-          </label>
-        {/each}
-      </div>
-    </fieldset>
+    <TagInput initial={values.tags} suggestions={suggestionSlugs} />
+    {#if form?.fieldErrors?.tags}<p class="mt-1 text-xs text-red-700">
+        {form.fieldErrors.tags}
+      </p>{/if}
 
-    <div>
-      <label for="body" class="mb-1 block text-sm font-medium">Isi (Markdown)</label>
-      <textarea
-        id="body"
-        name="body"
-        required
-        minlength={20}
-        maxlength={60000}
-        rows={14}
-        class="w-full rounded-lg border border-line bg-paper px-3 py-2 font-mono text-sm outline-none focus:border-accent"
-        >{values.body}</textarea
-      >
-    </div>
+    <MarkdownEditor name="body" initial={values.body} />
+    {#if form?.fieldErrors?.body}<p class="mt-1 text-xs text-red-700">
+        {form.fieldErrors.body}
+      </p>{/if}
 
     <div class="flex items-center gap-3">
       <button

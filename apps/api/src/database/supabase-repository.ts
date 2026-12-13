@@ -552,13 +552,29 @@ export async function authUserFromMember(member: {
   };
 }
 
+export async function setAvatarPath(
+  userId: string,
+  avatarPath: string | null,
+  token?: string,
+): Promise<ProfileRow | null> {
+  if (!token) throw new Error('Token diperlukan di mode supabase');
+  const { data, error } = await getUserClient(token)
+    .from('profiles')
+    .update({ avatar_path: avatarPath })
+    .eq('id', userId)
+    .select('id,username,display_name,bio,website_url,github_url,avatar_path,role,created_at')
+    .maybeSingle();
+  if (error || !data) return null;
+  return data as ProfileRow;
+}
+
 export async function getSelfProfile(
   userId: string,
   email: string | null,
 ): Promise<SelfProfile | null> {
   const { data, error } = await getAnonClient()
     .from('profiles')
-    .select('id,username,display_name,bio,website_url,github_url,role,created_at')
+    .select('id,username,display_name,bio,website_url,github_url,avatar_path,role,created_at')
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -571,6 +587,7 @@ export async function getSelfProfile(
     username: row.username,
     displayName: row.display_name,
     role: row.role,
+    avatarUrl: avatarUrlFor(row.avatar_path),
     bio: row.bio,
     websiteUrl: row.website_url,
     githubUrl: row.github_url,

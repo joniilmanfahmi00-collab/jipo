@@ -13,10 +13,18 @@ import {
   getSelfProfile,
   listBookmarks,
   listOwnDiscussions,
+  setAvatarPath,
   updateMemberProfile,
 } from '../database/provider';
 import { hashPassword, verifyPassword } from '../lib/password';
 import { signRecoveryToken, signSessionToken, verifySessionToken } from '../lib/tokens';
+import {
+  avatarExtension,
+  avatarUrlFor,
+  isR2Configured,
+  MAX_AVATAR_BYTES,
+  uploadAvatar,
+} from '../lib/avatars';
 import {
   getAnonClient,
   siteUrlForEmail,
@@ -35,7 +43,14 @@ import {
   updateProfileSchema,
 } from '../lib/validation';
 import { clientIp, getBearerToken, requireAuth } from '../middleware/auth';
-import { conflict, internalError, rateLimited, unauthorized, validationError } from '../lib/http';
+import {
+  conflict,
+  internalError,
+  rateLimited,
+  serviceUnavailable,
+  unauthorized,
+  validationError,
+} from '../lib/http';
 
 export const authRoutes = new Hono();
 
@@ -252,6 +267,47 @@ authRoutes.get('/me/bookmarks', requireAuth, async (c) => {
   const username = member?.username ?? user.username;
   const token = getBearerToken(c) ?? undefined;
   return c.json({ data: await listBookmarks(username, token) });
+});
+
+authRoutes.post('/me/avatar', requireAuth, async (c) => {
+  const user = c.get('user') as AuthUser;
+  const token = getBearerToken(c);
+
+  if (!isR2Configured()) {
+    return serviceUnavailable(c, 'Upload avatar belum dikonfigurasi (R2 belum disetel)');
+  }
+  if (!token) return unauthorized(c, 'Sesi tidak valid');
+
+  const form = await c.req.parseBody().catch(() => null);
+  const file = form?.['avatar'] as unknown;
+  if (!(file instanceof File) || file.size === 0) {
+    return validationError(c, 'Pilih file gambar terlebih dahulu');
+  }
+  if (file.size > MAX_AVATAR_BYTES) {
+    return validationError(c, 'Ukuran gambar maksimal 2MB');
+  }
+  const ext = avatarExtension(file.type);
+  if (!ext) {
+    return validationError(c, 'Format gambar tidak didukung (jpeg/png/webp/gif)');
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return validationError(c, 'Gagal membaca file');
+  }
+
+  let key: string;
+  try {
+    ({ key } = await uploadAvatar(user.id, bytes, file.type));
+  } catch {
+    return internalError(c);
+  }
+
+  const updated = await setAvatarPath(user.id, key, token);
+  if (!updated) return internalError(c);
+  return c.json({ data: { avatarUrl: avatarUrlFor(key), path: key } });
 });
 
 // ---------------------------------------------------------------------------

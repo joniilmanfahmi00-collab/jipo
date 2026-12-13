@@ -143,3 +143,17 @@ status jika keputusan dievaluasi ulang.
 - Konteks: ada dokumen `docs/PLANNING.md` (membership + advertising platform) berstatus Proposed/Deferred.
 - Keputusan: PLANNING.md menjadi satu-satunya acuan monetisasi; JANGAN implementasikan subscription/ads di MVP; M6 hanya berisi evaluasi + pilot manual sesuai decision gates G0–G5.
 - Konsekuensi: web tetap tanpa slot iklan sampai gate terpenuhi; `AdSlot`/kill-switch (MONETIZATION.md §5) dibangun saat pilot, bukan sekarang.
+
+## ADR-018: Mobile-first header + inline search
+
+- Status: Accepted
+- Konteks: navigasi desktop-only; pencarian butuh 2 klik via halaman /search.
+- Keputusan: form cari inline di header (desktop), sidebar drawer via checkbox CSS-only (jalan tanpa JS) di mobile; aksi Tulis/Moderasi/Profil tetap kanan.
+- Konsekuensi: satu pola navigasi untuk semua ukuran layar; tidak ada dependensi JS tambahan.
+
+## ADR-019: Tag koma + preview Markdown client-side + avatar R2
+
+- Status: Accepted
+- Konteks: checkbox tag tidak scalable; editor tanpa pratinjau; profil tanpa foto.
+- Keputusan: input tag koma + chip pratinjau + datalist saran (validasi tetap server-side, maks 5); editor Markdown dengan tab Tulis/Pratinjau (render marked + sanitize-html, gaya .prose-jipo); avatar JPG/PNG/WebP/GIF maks 2MB ke R2 (vatars/{userId}.{ext}), URL publik via R2_PUBLIC_BASE_URL, env-gated (503 bila tak dikonfigurasi).
+- Konsekuensi: UX menulis membaik; upload butuh kredensial R2 di server (tidak pernah ke browser); tanpa R2, avatar nonaktif dengan pesan jelas.

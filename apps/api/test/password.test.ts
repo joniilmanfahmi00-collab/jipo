@@ -108,3 +108,30 @@ describe('password recovery (local)', () => {
     expect(login.response.status).toBe(200);
   });
 });
+
+describe('avatar (R2 belum dikonfigurasi)', () => {
+  it('mengembalikan 503 dengan pesan jelas, tanpa bocor', async () => {
+    const signup = await api('POST', '/v1/auth/signup', {
+      body: {
+        email: 'ava@example.com',
+        username: 'avataruser',
+        displayName: 'Avatar User',
+        password: 'password123',
+      },
+    });
+    const token = (signup.body?.data as { token: string }).token;
+
+    const form = new FormData();
+    form.set('avatar', new Blob(['palsu'], { type: 'image/png' }), 'ava.png');
+    const response = await app.request('/v1/me/avatar', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('SERVICE_UNAVAILABLE');
+    expect(JSON.stringify(body)).not.toContain('R2_');
+    expect(JSON.stringify(body)).not.toContain('SECRET');
+  });
+});

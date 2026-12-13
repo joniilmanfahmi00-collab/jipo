@@ -27,6 +27,8 @@
       saved?: boolean;
       passwordMessage?: string;
       passwordOk?: boolean;
+      avatarMessage?: string;
+      avatarOk?: boolean;
     } | null;
   } = $props();
 
@@ -43,11 +45,17 @@
 
 <div class="mx-auto max-w-3xl">
   <header class="flex flex-wrap items-start gap-5 border-b border-line pb-6">
-    <div
-      class="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-2xl font-semibold text-accent"
-      aria-hidden="true"
-    >
-      {data.profile.displayName.slice(0, 1).toUpperCase()}
+    <div class="flex flex-col items-center gap-2">
+      <div
+        class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-accent-soft text-2xl font-semibold text-accent"
+        aria-hidden="true"
+      >
+        {#if data.profile.avatarUrl}
+          <img src={data.profile.avatarUrl} alt="" class="h-full w-full object-cover" />
+        {:else}
+          {data.profile.displayName.slice(0, 1).toUpperCase()}
+        {/if}
+      </div>
     </div>
     <div class="min-w-0 flex-1">
       <h1 class="text-2xl font-semibold tracking-tight">{data.profile.displayName}</h1>
@@ -164,6 +172,67 @@
         {pending ? 'Menyimpan…' : 'Simpan profil'}
       </button>
     </form>
+  </section>
+
+  <section aria-labelledby="foto" class="mt-10">
+    <h2 id="foto" class="text-lg font-semibold tracking-tight">Foto profil</h2>
+    {#if form?.avatarMessage}
+      <p
+        role={form.avatarOk ? 'status' : 'alert'}
+        class="mt-3 rounded-lg border px-3 py-2 text-sm {form.avatarOk
+          ? 'border-green-200 bg-green-50 text-green-800'
+          : 'border-red-200 bg-red-50 text-red-800'}"
+      >
+        {form.avatarMessage}
+      </p>
+    {/if}
+    <form
+      method="POST"
+      action="?/uploadAvatar"
+      enctype="multipart/form-data"
+      class="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-surface p-5"
+      use:enhance={() => {
+        pending = true;
+        return async ({ update }) => {
+          pending = false;
+          await update();
+        };
+      }}
+    >
+      <div
+        class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-accent-soft text-2xl font-semibold text-accent"
+        aria-hidden="true"
+      >
+        {#if data.profile.avatarUrl}
+          <img src={data.profile.avatarUrl} alt="" class="h-full w-full object-cover" />
+        {:else}
+          {data.profile.displayName.slice(0, 1).toUpperCase()}
+        {/if}
+      </div>
+      <div class="min-w-0 flex-1">
+        <label for="avatar" class="mb-1 block text-sm font-medium">
+          Pilih gambar (jpg/png/webp/gif, maks 2MB)
+        </label>
+        <input
+          id="avatar"
+          name="avatar"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          class="w-full text-sm text-muted file:mr-3 file:rounded-lg file:border file:border-line file:bg-paper file:px-3 file:py-1.5 file:text-sm file:text-ink hover:file:border-accent/40"
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={pending}
+        class="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-60"
+      >
+        {pending ? 'Mengunggah…' : 'Unggah'}
+      </button>
+    </form>
+    <p class="mt-2 text-xs text-muted">
+      Avatar tersimpan di object storage (R2). Bila tombol gagal dengan pesan konfigurasi, hubungi
+      admin.
+    </p>
   </section>
 
   <section aria-labelledby="keamanan" class="mt-10">

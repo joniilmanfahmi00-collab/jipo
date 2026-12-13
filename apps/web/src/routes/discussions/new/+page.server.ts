@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { PUBLIC_API_BASE_URL } from '$app/env/public';
 import type { Category, DiscussionDetail, Tag } from '@jipo/contracts';
 import { callApi } from '#lib/server/api';
+import { parseTagsInput } from '#lib/tags';
 import { loadApi } from '#lib/api';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,10 +22,11 @@ export const actions: Actions = {
   default: async ({ fetch, request, locals }) => {
     if (!locals.token) throw redirect(303, '/login?next=%2Fdiscussions%2Fnew');
     const form = await request.formData();
+    const tagsRaw = String(form.get('tags') ?? '');
     const values = {
       title: String(form.get('title') ?? '').trim(),
       category: String(form.get('category') ?? ''),
-      tags: form.getAll('tags').map(String).filter(Boolean),
+      tags: tagsRaw,
       body: String(form.get('body') ?? ''),
       status: String(form.get('status') ?? 'published') === 'draft' ? 'draft' : 'published',
     };
@@ -32,7 +34,7 @@ export const actions: Actions = {
     const result = await callApi<DiscussionDetail>(fetch, PUBLIC_API_BASE_URL, '/v1/discussions', {
       method: 'POST',
       token: locals.token,
-      body: values,
+      body: { ...values, tags: parseTagsInput(tagsRaw) },
     });
 
     if (!result.ok || !result.data) {

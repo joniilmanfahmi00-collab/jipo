@@ -18,7 +18,13 @@ export const handle: Handle = async ({ event, resolve }) => {
       });
       if (response.ok) {
         const body = (await response.json()) as {
-          data: { id: string; username: string; displayName: string; role: string };
+          data: {
+            id: string;
+            username: string;
+            displayName: string;
+            role: string;
+            avatarUrl?: string | null;
+          };
         };
         const user = body.data;
         if (
@@ -33,6 +39,7 @@ export const handle: Handle = async ({ event, resolve }) => {
             username: user.username,
             displayName: user.displayName,
             role: user.role,
+            avatarUrl: typeof user.avatarUrl === 'string' ? user.avatarUrl : null,
           };
         }
       } else if (response.status === 401) {

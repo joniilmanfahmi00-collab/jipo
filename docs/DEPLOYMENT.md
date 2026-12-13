@@ -55,6 +55,8 @@ Variabel web dideklarasikan dan divalidasi di `apps/web/src/env.ts`.
 - `ALLOWED_ORIGINS`
 - `AUTH_PROVIDER` (`local` default | `supabase`)
 - `AUTH_JWT_SECRET` (hanya mode `local`; minimal 16 karakter; jangan commit nilai produksi)
+- `SITE_URL` (URL kanonis untuk tautan email Auth, tanpa trailing slash)
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` (opsional; avatar 503 bila kosong)
 - `PORT` (default 8787, dev lokal).
 
 ### Catatan Supabase Auth (dev)

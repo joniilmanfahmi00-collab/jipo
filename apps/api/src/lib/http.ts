@@ -56,3 +56,7 @@ export function validationError(c: Context, message: string, details?: unknown[]
 export function internalError(c: Context) {
   return apiError(c, 500, 'INTERNAL_ERROR', 'Terjadi kesalahan internal');
 }
+
+export function serviceUnavailable(c: Context, message = 'Layanan belum tersedia') {
+  return apiError(c, 503, 'SERVICE_UNAVAILABLE', message);
+}

@@ -82,6 +82,7 @@ export const hasBookmark = pick('hasBookmark');
 export const setBookmark = pick('setBookmark');
 export const removeBookmark = pick('removeBookmark');
 export const listBookmarks = pick('listBookmarks');
+export const setAvatarPath = pick('setAvatarPath');
 export const canAcceptAnswer = pick('canAcceptAnswer');
 export const setAcceptedReply = pick('setAcceptedReply');
 export const reputationTotal = pick('reputationTotal');

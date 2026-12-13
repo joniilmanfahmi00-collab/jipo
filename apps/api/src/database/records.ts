@@ -14,6 +14,7 @@ export interface MemberRecord {
   bio: string | null;
   websiteUrl: string | null;
   githubUrl: string | null;
+  avatarPath: string | null;
   role: MemberRole;
   joinedAt: string;
 }

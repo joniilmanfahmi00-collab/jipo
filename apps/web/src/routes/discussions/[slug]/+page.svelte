@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import type { AuthUser, DiscussionDetail, Reply } from '@jipo/contracts';
+  import MarkdownEditor from '#lib/components/MarkdownEditor.svelte';
   import ReportForm from '#lib/components/ReportForm.svelte';
   import Seo from '#lib/components/Seo.svelte';
   import TagPill from '#lib/components/TagPill.svelte';
@@ -330,20 +331,15 @@
         }}
       >
         <input type="hidden" name="discussionId" value={data.discussion.id} />
-        <label for="reply-body" class="text-sm font-medium">
-          Balas sebagai {data.user.displayName}
-        </label>
-        <textarea
-          id="reply-body"
+        <MarkdownEditor
           name="body"
+          id="reply-body"
+          initial={form?.replyBody ?? ''}
           rows={5}
+          label={`Balas sebagai ${data.user.displayName}`}
           minlength={2}
           maxlength={30000}
-          required
-          placeholder="Tulis jawaban dengan Markdown…"
-          class="mt-2 w-full rounded-lg border border-line bg-paper px-3 py-2 font-mono text-sm outline-none focus:border-accent"
-          >{form?.replyBody ?? ''}</textarea
-        >
+        />
         <button
           type="submit"
           disabled={replyPending}

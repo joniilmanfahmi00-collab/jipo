@@ -63,13 +63,14 @@ function toMemberSummary(member: MemberRecord): MemberSummary {
     username: member.username,
     displayName: member.displayName,
     role: member.role,
-    avatarUrl: avatarUrlFor(member.avatar_path),
+    avatarUrl: avatarUrlFor(member.avatarPath),
   };
 }
 
 function toSelfProfile(member: MemberRecord): SelfProfile {
   return {
     ...toMemberSummary(member),
+    avatarUrl: avatarUrlFor(member.avatarPath),
     id: member.id,
     bio: member.bio,
     websiteUrl: member.websiteUrl,
@@ -319,6 +320,7 @@ export function getMemberProfile(username: string): MemberProfile | null {
   if (!member) return null;
   return {
     ...toMemberSummary(member),
+    avatarUrl: avatarUrlFor(member.avatarPath),
     bio: member.bio,
     websiteUrl: member.websiteUrl,
     githubUrl: member.githubUrl,
@@ -398,6 +400,7 @@ export function createMember(input: CreateMemberInput): MemberRecord {
     bio: null,
     websiteUrl: null,
     githubUrl: null,
+    avatarPath: null,
     role: 'member',
     joinedAt: now,
   };
@@ -451,14 +454,18 @@ export function authUserFromMember(member: MemberRecord): AuthUser {
     username: member.username,
     displayName: member.displayName,
     role: member.role,
-    avatarUrl: avatarUrlFor(member.avatar_path),
+    avatarUrl: avatarUrlFor(member.avatarPath),
   };
 }
 
-export function setAvatarPath(userId: string, avatarPath: string | null): MemberRecord | null {
+export function setAvatarPath(
+  userId: string,
+  avatarPath: string | null,
+  _token?: string,
+): MemberRecord | null {
   const member = findMemberById(userId);
   if (!member) return null;
-  member.avatar_path = avatarPath;
+  member.avatarPath = avatarPath;
   return member;
 }
 
