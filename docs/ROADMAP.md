@@ -15,7 +15,7 @@ Tujuan: keputusan dasar jelas sebelum coding besar.
 - [x] Buat repository monorepo (pnpm workspaces, git init).
 - [x] Setup lint, format, typecheck, test (ESLint, Prettier, svelte-check/tsc, Vitest, CI workflow).
 - [x] Buat environment local, preview, production (template + matriks di `docs/DEPLOYMENT.md`).
-- [ ] Buat Supabase development project (project Aa sudah ada — menunggu koneksi: URL + anon key, lalu jalankan migration).
+- [x] Buat Supabase development project (migrations 0001–0003 + seed jalan; 13 kategori & 14 tag terverifikasi via PostgREST).
 - [x] Buat Cloudflare Worker development (konfig `wrangler.jsonc` + entrypoint; deploy menunggu migrasi Supabase Auth, ADR-015).
 
 Exit criteria: - Dokumen keputusan disetujui. - Aplikasi web dan API
