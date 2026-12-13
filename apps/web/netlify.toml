@@ -1,0 +1,11 @@
+# Netlify config untuk app web (dipakai CLI --filter @jipo/web dan
+# build platform saat base directory = apps/web).
+
+[build]
+  command = "pnpm --filter @jipo/web build"
+  publish = "build"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# TODO(domain): tambahkan proxy /api/* setelah domain diputuskan.

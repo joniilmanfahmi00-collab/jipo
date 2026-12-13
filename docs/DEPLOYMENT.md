@@ -100,10 +100,18 @@ dan usage dashboard sebelum launch.
   `https://jipo-api.nazilahsyifahikmatun.workers.dev`.
 - Secret yang sudah dipasang via `wrangler secret`: `SUPABASE_URL`,
   `SUPABASE_ANON_KEY`.
-- Vars di `wrangler.jsonc`: `AUTH_PROVIDER=supabase`, `ALLOWED_ORIGINS`,
-  `SITE_URL` (perbarui `ALLOWED_ORIGINS` setelah URL Netlify diketahui).
-- Verifikasi: `GET /v1/health` → `200 ok`; `GET /v1/categories` → 13;
+- Vars di `wrangler.jsonc`: `AUTH_PROVIDER=supabase`,
+  `ALLOWED_ORIGINS=https://jipo-forum.netlify.app,http://localhost:5173`,
+  `SITE_URL=https://jipo-forum.netlify.app`.
+- Verifikasi API: `GET /v1/health` → `200 ok`; `GET /v1/categories` → 13;
   `GET /v1/tags` → 14; tulis anonim → 401.
+- Web: `https://jipo-forum.netlify.app` (site ID
+  `c00cee60-17f1-4769-a3f3-16ecc84d8668`, config di `apps/web/netlify.toml`).
+  Deploy sukses, tetapi akses publik terblokir SSO tim Netlify
+  (`sso_login: true`, 401 "Login Redirect") sampai SSO dimatikan di
+  dashboard Netlify (Team settings → Access control / Site access).
+- Env web di Netlify (production): `PUBLIC_API_BASE_URL`,
+  `PUBLIC_SITE_URL`.
 
 ## 6. Supabase
 
