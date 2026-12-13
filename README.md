@@ -58,6 +58,7 @@ mengganggu konten atau merusak kepercayaan komunitas.
 - `CONTRIBUTING.md`: panduan kontribusi.
 - `OPERATIONS.md`: observability, backup, dan reliability.
 - `DECISIONS.md`: catatan keputusan arsitektur.
+- `PLANNING.md`: rencana monetisasi (membership + ads) — deferred, bukan MVP.
 
 ## Menjalankan proyek
 

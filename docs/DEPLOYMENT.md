@@ -8,6 +8,21 @@ production.
 Pisahkan project Supabase dan credentials bila memungkinkan. Jangan
 gunakan database produksi untuk eksperimen migration.
 
+### Matriks environment (M0)
+
+| Kebutuhan   | Local                           | Preview                         | Production                   |
+| ----------- | ------------------------------- | ------------------------------- | ---------------------------- |
+| Web hosting | `pnpm dev` (:5173)              | Netlify Deploy Preview          | Netlify (branch main)        |
+| API hosting | `pnpm dev` (:8787)              | `wrangler dev` / worker staging | Cloudflare Workers           |
+| Database    | Seed in-memory                  | Supabase project staging        | Supabase project production  |
+| Env web     | `.env` (contoh: `.env.example`) | Netlify Deploy Preview context  | Netlify Production context   |
+| Env API     | `.env`                          | `wrangler secret` staging       | `wrangler secret` production |
+| Auth        | Lokal dev-only                  | Supabase Auth (staging)         | Supabase Auth                |
+| Turnstile   | Dilewati                        | Test keys Cloudflare            | Production keys              |
+
+File `.env` tidak pernah di-commit (lihat `.gitignore`). Nilai secret
+diatur lewat dashboard provider masing-masing environment.
+
 ## 2. Prasyarat
 
 - Node.js versi LTS yang didukung toolchain.

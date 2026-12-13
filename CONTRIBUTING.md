@@ -1,4 +1,3 @@
-
 Terima kasih sudah ingin berkontribusi.
 
 ## 1. Bentuk kontribusi

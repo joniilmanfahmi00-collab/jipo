@@ -7,16 +7,16 @@ disesuaikan dengan kapasitas pengerjaan.
 
 Tujuan: keputusan dasar jelas sebelum coding besar.
 
-- [ ] Tentukan nama brand dan domain.
-- [ ] Finalisasi kategori awal.
-- [ ] Finalisasi kebijakan komunitas.
-- [ ] Pilih Markdown atau rich text.
-- [ ] Pilih strategi auth dan session.
-- [ ] Buat repository monorepo.
-- [ ] Setup lint, format, typecheck, test.
-- [ ] Buat environment local, preview, production.
-- [ ] Buat Supabase development project.
-- [ ] Buat Cloudflare Worker development.
+- [x] Tentukan nama brand sementara (JIPO Forum, ADR-007). Domain masih pending.
+- [x] Finalisasi kategori awal (13 kategori, `supabase/seed.sql`).
+- [x] Finalisasi kebijakan komunitas (`/guidelines`, `/privacy`, `/terms`).
+- [x] Pilih Markdown atau rich text (Markdown, ADR-008).
+- [x] Pilih strategi auth dan session (lokal dev-only + Supabase Auth produksi, ADR-012).
+- [x] Buat repository monorepo (pnpm workspaces, git init).
+- [x] Setup lint, format, typecheck, test (ESLint, Prettier, svelte-check/tsc, Vitest, CI workflow).
+- [x] Buat environment local, preview, production (template + matriks di `docs/DEPLOYMENT.md`).
+- [ ] Buat Supabase development project (project Aa sudah ada — menunggu koneksi: URL + anon key, lalu jalankan migration).
+- [x] Buat Cloudflare Worker development (konfig `wrangler.jsonc` + entrypoint; deploy menunggu migrasi Supabase Auth, ADR-015).
 
 Exit criteria: - Dokumen keputusan disetujui. - Aplikasi web dan API
 dapat dijalankan lokal. - CI dasar hijau.
@@ -107,6 +107,8 @@ Jangan menambah semua fitur jika belum ada kebutuhan nyata.
 - [ ] Launch bertahap.
 
 ## M6 --- Monetization & scaling
+
+Acuan: `docs/PLANNING.md` (deferred; ikuti decision gates G0–G5, jangan implementasi dulu).
 
 - [ ] Evaluasi traffic dan biaya aktual.
 - [ ] Evaluasi Adsterra dan format iklannya.

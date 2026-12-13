@@ -1,4 +1,5 @@
 # PLANNING.md
+
 # Membership Subscription & Advertising Platform
 
 **Status:** Proposed / Deferred  
@@ -54,14 +55,14 @@ The team should first observe real community behavior and collect feedback.
 
 These are initial planning guidelines, not mandatory thresholds.
 
-| Metric | Suggested Target |
-|---|---:|
-| Monthly Active Members | 300+ |
-| Weekly Active Members | 100+ |
-| Returning Visitor Trend | Stable for 6-8 weeks |
-| Organic Discussions | Consistent weekly activity |
-| Ad-Free Requests | Repeated feedback from multiple members |
-| Potential Advertisers | 3+ credible leads |
+| Metric                  |                        Suggested Target |
+| ----------------------- | --------------------------------------: |
+| Monthly Active Members  |                                    300+ |
+| Weekly Active Members   |                                    100+ |
+| Returning Visitor Trend |                    Stable for 6-8 weeks |
+| Organic Discussions     |              Consistent weekly activity |
+| Ad-Free Requests        | Repeated feedback from multiple members |
+| Potential Advertisers   |                       3+ credible leads |
 
 A smaller community may still conduct a limited validation pilot if member requests are clear and repeated.
 
@@ -152,10 +153,10 @@ Initial development focuses exclusively on the core community experience.
 
 ### Initial Pricing Proposal
 
-| Package | Monthly Price | Annual Price |
-|---|---:|---:|
-| Free | Rp0 | Rp0 |
-| Supporter | Rp15.000 | Rp150.000 |
+| Package   | Monthly Price | Annual Price |
+| --------- | ------------: | -----------: |
+| Free      |           Rp0 |          Rp0 |
+| Supporter |      Rp15.000 |    Rp150.000 |
 
 These prices are initial hypotheses and must be validated before launch.
 
@@ -172,22 +173,22 @@ The first release should contain only one paid membership tier.
 
 Only introduce a higher tier if actual member demand justifies it.
 
-| Feature | Supporter | Pro |
-|---|:---:|:---:|
-| Remove display advertisements | Yes | Yes |
-| Supporter badge | Yes | Yes |
-| Advanced search filters | No | Yes |
-| Bookmark folders | No | Yes |
-| Private bookmark notes | No | Yes |
-| Saved search alerts | No | Yes |
-| Export bookmark collections | No | Yes |
-| Custom feed controls | Basic | Advanced |
+| Feature                       | Supporter |   Pro    |
+| ----------------------------- | :-------: | :------: |
+| Remove display advertisements |    Yes    |   Yes    |
+| Supporter badge               |    Yes    |   Yes    |
+| Advanced search filters       |    No     |   Yes    |
+| Bookmark folders              |    No     |   Yes    |
+| Private bookmark notes        |    No     |   Yes    |
+| Saved search alerts           |    No     |   Yes    |
+| Export bookmark collections   |    No     |   Yes    |
+| Custom feed controls          |   Basic   | Advanced |
 
 Potential Pro pricing:
 
 | Package | Monthly Price | Annual Price |
-|---|---:|---:|
-| Pro | Rp25.000 | Rp250.000 |
+| ------- | ------------: | -----------: |
+| Pro     |      Rp25.000 |    Rp250.000 |
 
 ### Ad-Free Definition
 
@@ -248,12 +249,12 @@ Initially, campaign management will be handled manually by administrators.
 
 ### Advertising Inventory
 
-| Placement | Description |
-|---|---|
-| Homepage Banner | Display advertising on the homepage |
-| Category Banner | Ads relevant to a specific category |
-| Sponsored Discussion | Clearly labelled promotional discussion |
-| Job Advertisement | Paid developer job listings |
+| Placement              | Description                                  |
+| ---------------------- | -------------------------------------------- |
+| Homepage Banner        | Display advertising on the homepage          |
+| Category Banner        | Ads relevant to a specific category          |
+| Sponsored Discussion   | Clearly labelled promotional discussion      |
+| Job Advertisement      | Paid developer job listings                  |
 | Newsletter Sponsorship | Sponsored placement in community newsletters |
 
 ### Initial Commercial Model
@@ -300,17 +301,17 @@ Reject:
 
 ### Advertiser Dashboard
 
-| Feature | Description |
-|---|---|
-| Advertiser Account | Company and advertiser profile |
-| Campaign Management | Create, edit, pause, and manage campaigns |
-| Creative Management | Upload and preview advertisements |
-| Placement Selection | Select available advertising inventory |
-| Campaign Scheduling | Define start and end dates |
-| Budget Management | Set campaign budgets |
-| Campaign Analytics | View impressions, clicks, and CTR |
-| Billing History | View payment and invoice history |
-| Campaign Status | Track pending, approved, active, and rejected campaigns |
+| Feature             | Description                                             |
+| ------------------- | ------------------------------------------------------- |
+| Advertiser Account  | Company and advertiser profile                          |
+| Campaign Management | Create, edit, pause, and manage campaigns               |
+| Creative Management | Upload and preview advertisements                       |
+| Placement Selection | Select available advertising inventory                  |
+| Campaign Scheduling | Define start and end dates                              |
+| Budget Management   | Set campaign budgets                                    |
+| Campaign Analytics  | View impressions, clicks, and CTR                       |
+| Billing History     | View payment and invoice history                        |
+| Campaign Status     | Track pending, approved, active, and rejected campaigns |
 
 ### Administrator Dashboard
 
@@ -326,11 +327,11 @@ Reject:
 
 ### Advertising Pricing Models
 
-| Model | Suitable Inventory | Priority |
-|---|---|---|
-| Fixed Price | Sponsored discussion, job post, newsletter | First |
-| CPM | Banner and display advertising | Later |
-| CPC | Selected banner campaigns | Later |
+| Model       | Suitable Inventory                         | Priority |
+| ----------- | ------------------------------------------ | -------- |
+| Fixed Price | Sponsored discussion, job post, newsletter | First    |
+| CPM         | Banner and display advertising             | Later    |
+| CPC         | Selected banner campaigns                  | Later    |
 
 Start with fixed-price campaigns.
 
@@ -518,17 +519,17 @@ Suggested entities:
 
 # 8. Risks & Mitigations
 
-| Risk | Mitigation |
-|---|---|
-| Members dislike advertisements | Limit placements and validate ad-free demand |
+| Risk                                    | Mitigation                                             |
+| --------------------------------------- | ------------------------------------------------------ |
+| Members dislike advertisements          | Limit placements and validate ad-free demand           |
 | Complaints do not convert to paid users | Improve ad experience before introducing subscriptions |
-| Ads reduce page performance | Lazy-load ads and monitor Core Web Vitals |
-| Low advertiser demand | Start with manual sponsorship |
-| Invalid clicks and impressions | Rate limits, anomaly detection, and manual review |
-| Sponsored content damages trust | Clear labels and editorial control |
-| Subscription billing errors | Verified idempotent webhooks |
-| Privacy concerns | Contextual targeting and data minimization |
-| Monetization distracts from community | Enforce activation gates |
+| Ads reduce page performance             | Lazy-load ads and monitor Core Web Vitals              |
+| Low advertiser demand                   | Start with manual sponsorship                          |
+| Invalid clicks and impressions          | Rate limits, anomaly detection, and manual review      |
+| Sponsored content damages trust         | Clear labels and editorial control                     |
+| Subscription billing errors             | Verified idempotent webhooks                           |
+| Privacy concerns                        | Contextual targeting and data minimization             |
+| Monetization distracts from community   | Enforce activation gates                               |
 
 ---
 
@@ -536,14 +537,14 @@ Suggested entities:
 
 Every phase requires a deliberate go/no-go decision.
 
-| Gate | Question | Next Step |
-|---|---|---|
-| G0 | Does the community have recurring usage? | Measure advertising experience |
-| G1 | Are there repeated ad complaints or ad-free requests? | Validate membership demand |
-| G2 | Will members pay for a clearly defined ad-free experience? | Build membership MVP |
-| G3 | Are relevant advertisers interested? | Run managed sponsorship |
-| G4 | Has manual campaign management become a bottleneck? | Build advertiser self-service |
-| G5 | Is campaign volume and tracking reliable? | Consider CPM/CPC and advanced features |
+| Gate | Question                                                   | Next Step                              |
+| ---- | ---------------------------------------------------------- | -------------------------------------- |
+| G0   | Does the community have recurring usage?                   | Measure advertising experience         |
+| G1   | Are there repeated ad complaints or ad-free requests?      | Validate membership demand             |
+| G2   | Will members pay for a clearly defined ad-free experience? | Build membership MVP                   |
+| G3   | Are relevant advertisers interested?                       | Run managed sponsorship                |
+| G4   | Has manual campaign management become a bottleneck?        | Build advertiser self-service          |
+| G5   | Is campaign volume and tracking reliable?                  | Consider CPM/CPC and advanced features |
 
 If a gate is not met, keep the corresponding feature deferred.
 

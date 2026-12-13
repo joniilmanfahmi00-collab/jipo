@@ -117,3 +117,17 @@ status jika keputusan dievaluasi ulang.
   - Search lokal memakai pencocokan AND multi-istilah; di Supabase dilayani indeks GIN `discussions_search_idx`.
   - In-app notifications sengaja DITUNDA sampai ada kebutuhan nyata (sesuai catatan roadmap).
 - Konsekuensi: tidak ada leaderboard; reputasi tampil di profil dan direktori sebagai konteks, bukan kompetisi.
+
+## ADR-015: Cloudflare Workers menunggu migrasi Supabase Auth
+
+- Status: Accepted
+- Konteks: M0 meminta worker development; auth lokal memakai `node:crypto` (scrypt) yang tidak ada di runtime Workers.
+- Keputusan: sediakan `wrangler.jsonc` + `src/worker.ts` (re-export app) sebagai fondasi; `pnpm dev` lokal tetap via `@hono/node-server`; deploy Workers dilakukan SETELAH migrasi ke Supabase Auth.
+- Konsekuensi: `wrangler dev` akan gagal pada route auth lokal — itu eksplisit, bukan bug; tidak ada kode khusus Workers sebelum migrasi.
+
+## ADR-016: PLANNING.md sebagai acuan monetisasi (deferred)
+
+- Status: Accepted
+- Konteks: ada dokumen `docs/PLANNING.md` (membership + advertising platform) berstatus Proposed/Deferred.
+- Keputusan: PLANNING.md menjadi satu-satunya acuan monetisasi; JANGAN implementasikan subscription/ads di MVP; M6 hanya berisi evaluasi + pilot manual sesuai decision gates G0–G5.
+- Konsekuensi: web tetap tanpa slot iklan sampai gate terpenuhi; `AdSlot`/kill-switch (MONETIZATION.md §5) dibangun saat pilot, bukan sekarang.

@@ -1,0 +1,17 @@
+# Netlify deployment untuk aplikasi web (SvelteKit + adapter-netlify).
+# Domain kanonis + redirect /api/* ke API menunggu keputusan domain (lihat M0).
+
+[build]
+  base = "apps/web"
+  command = "pnpm --filter @jipo/web build"
+  publish = "apps/web/build"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# TODO(M0): setelah domain diputuskan, tambahkan:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://api.<domain>/:splat"
+#   status = 200
+#   force = true
