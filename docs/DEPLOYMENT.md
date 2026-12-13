@@ -1,0 +1,114 @@
+# Deployment Guide
+
+## 1. Environments
+
+Gunakan tiga lingkungan: - local development; - preview/staging; -
+production.
+
+Pisahkan project Supabase dan credentials bila memungkinkan. Jangan
+gunakan database produksi untuk eksperimen migration.
+
+## 2. Prasyarat
+
+- Node.js versi LTS yang didukung toolchain.
+- pnpm.
+- Akun Netlify.
+- Akun Cloudflare.
+- Project Supabase.
+- Repository Git.
+
+Versi runtime dan package harus dipin melalui `package.json`, lockfile,
+dan konfigurasi CI.
+
+## 3. Environment variables
+
+### Web (server-side)
+
+- `PUBLIC_API_BASE_URL`
+- `PUBLIC_SITE_URL` (URL kanonis untuk metadata, sitemap, dan robots)
+- `PUBLIC_SUPABASE_URL` jika memang diperlukan di browser.
+- `PUBLIC_SUPABASE_ANON_KEY` jika Supabase client browser digunakan.
+
+Variabel web dideklarasikan dan divalidasi di `apps/web/src/env.ts`.
+
+### API
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` hanya bila dibutuhkan.
+- `TURNSTILE_SECRET_KEY`
+- `ALLOWED_ORIGINS`
+- `AUTH_JWT_SECRET` (auth lokal dev-only; minimal 16 karakter; wajib diganti di produksi, tidak dipakai lagi setelah migrasi Supabase Auth).
+- `PORT` (default 8787, dev lokal).
+
+Jangan menambahkan secret ke variabel dengan prefix `PUBLIC_` atau
+`VITE_`.
+
+## 4. Netlify
+
+- Hubungkan repository.
+- Atur base directory/build command sesuai monorepo.
+- Gunakan adapter Netlify SvelteKit.
+- Atur environment variables per context.
+- Aktifkan deploy preview.
+- Pasang custom domain dan HTTPS.
+- Periksa build output dan function logs.
+
+Jangan mengasumsikan semua kuota Free akan selalu sama. Periksa pricing
+dan usage dashboard sebelum launch.
+
+## 5. Cloudflare Workers
+
+- Deploy Hono dengan adapter/entrypoint Workers.
+- Konfigurasi `wrangler.toml` atau `wrangler.jsonc`.
+- Simpan secret melalui mekanisme secret provider, bukan file
+  repository.
+- Atur route atau subdomain API, misalnya `api.example.com`.
+- Batasi CORS ke domain web yang sah.
+- Uji worker lokal sebelum deploy.
+
+## 6. Supabase
+
+- Buat project sesuai environment.
+- Terapkan migration dari repository.
+- Jalankan seed untuk kategori awal.
+- Aktifkan RLS dan policy.
+- Konfigurasikan Auth redirect URL.
+- Konfigurasikan email template dan SMTP/provider jika diperlukan.
+- Uji backup dan restore.
+
+## 7. CORS
+
+Izinkan hanya origin yang dibutuhkan. Jangan gunakan wildcard untuk API
+yang memakai credential. CORS bukan pengganti autentikasi atau
+authorization.
+
+## 8. CI/CD minimum
+
+Pipeline: 1. install dari lockfile; 2. lint; 3. typecheck; 4. unit
+tests; 5. build; 6. migration check; 7. deploy preview; 8. smoke test; 9. production deploy setelah approval.
+
+Migration produksi harus memiliki prosedur rollback atau forward-fix
+yang jelas.
+
+## 9. Domain
+
+Pisahkan: - `www.example.com` atau root domain untuk web; -
+`api.example.com` untuk API.
+
+Gunakan HTTPS untuk seluruh komunikasi. Atur redirect canonical domain.
+
+## 10. Launch checklist
+
+- [ ] Production env vars benar.
+- [ ] Supabase RLS diuji.
+- [ ] Auth redirect URL benar.
+- [ ] CORS benar.
+- [ ] Turnstile berjalan.
+- [ ] Sitemap dan robots benar.
+- [ ] Email flows diuji.
+- [ ] Custom domain dan TLS aktif.
+- [ ] Error monitoring aktif.
+- [ ] Backup terjadwal dan restore diuji.
+- [ ] Terms, privacy, dan community rules tersedia.
+- [ ] Kill-switch iklan tersedia.

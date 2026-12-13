@@ -1,0 +1,119 @@
+# Architecture Decision Records
+
+Catatan ini menyimpan keputusan penting dan alasan di baliknya. Ubah
+status jika keputusan dievaluasi ulang.
+
+## ADR-001: SvelteKit untuk web
+
+- Status: Accepted
+- Konteks: forum membutuhkan SSR, SEO, routing, dan pengalaman
+  interaktif.
+- Keputusan: gunakan SvelteKit + TypeScript.
+- Konsekuensi: deployment mengikuti adapter dan runtime yang didukung
+  Netlify.
+
+## ADR-002: Hono untuk backend API
+
+- Status: Accepted
+- Konteks: backend dipisah dari UI agar business logic dan
+  authorization memiliki batas jelas.
+- Keputusan: gunakan Hono + TypeScript di Cloudflare Workers.
+- Konsekuensi: perlu mengelola CORS, API deployment, token
+  verification, dan observability terpisah.
+
+## ADR-003: Supabase PostgreSQL dan Auth
+
+- Status: Accepted
+- Konteks: proyek belum memiliki anggaran hosting dan membutuhkan
+  database relasional serta auth.
+- Keputusan: mulai dengan Supabase.
+- Konsekuensi: perhatikan kuota, pause policy, backup, egress, dan
+  vendor dependency. Verifikasi ketentuan terbaru.
+
+## ADR-004: Public read, member write
+
+- Status: Accepted
+- Konteks: diskusi perlu ditemukan melalui search engine tanpa
+  mengharuskan akun.
+- Keputusan: konten published dapat dibaca anonim; kontribusi
+  memerlukan autentikasi.
+- Konsekuensi: SSR, SEO, RLS, dan filter status publik wajib dirancang
+  sejak awal.
+
+## ADR-005: Non-intrusive advertising
+
+- Status: Accepted as product principle
+- Konteks: monetisasi iklan tidak boleh merusak pengalaman komunitas.
+- Keputusan: hindari popunder, redirect paksa, interstitial, dan iklan
+  yang menyamar sebagai UI.
+- Konsekuensi: revenue mungkin lebih rendah daripada format agresif;
+  kepercayaan pengguna menjadi prioritas.
+
+## ADR-006: Upgrade infrastructure by evidence
+
+- Status: Accepted
+- Konteks: tidak ada anggaran hosting di awal.
+- Keputusan: mulai pada free tiers dan upgrade ketika metrik
+  pemakaian, reliability, atau batas layanan menuntutnya.
+- Konsekuensi: wajib memantau kuota, backup, dan risiko free-tier.
+
+## ADR-007: Nama brand JIPO Forum
+
+- Status: Accepted (domain belum ditetapkan)
+- Konteks: dokumen menyebut nama proyek, domain, dan identitas visual masih sementara.
+- Keputusan: gunakan "JIPO Forum" sebagai nama kerja.
+- Konsekuensi: nama muncul di beberapa komponen UI; ganti sebelum launch jika brand berubah.
+
+## ADR-008: Markdown untuk konten diskusi MVP
+
+- Status: Accepted
+- Konteks: butuh format yang aman, mudah disanitasi, dan nyaman untuk konten teknis.
+- Keputusan: simpan body sebagai Markdown; render di server dengan parser aman lalu sanitasi HTML.
+- Konsekuensi: tidak ada HTML arbitrer dari anggota; editor dapat ditingkatkan nanti tanpa mengubah penyimpanan.
+
+## ADR-009: Seed data lokal sebelum Supabase
+
+- Status: Accepted (sementara)
+- Konteks: project Supabase belum dibuat; milestone M1 tetap harus berjalan dan teruji.
+- Keputusan: repository API berbasis seed data TypeScript dengan bentuk record mirip baris database.
+- Konsekuensi: filter status publik dapat diuji sekarang; saat Supabase siap, implementasi repository diganti SQL tanpa mengubah kontrak API. Migration SQL sudah disiapkan di `supabase/migrations`.
+
+## ADR-010: Hono via @hono/node-server untuk dev lokal
+
+- Status: Accepted
+- Konteks: runtime Cloudflare Workers tidak tersedia sebagai target dev sehari-hari.
+- Keputusan: jalankan Hono dengan `@hono/node-server` saat lokal; jaga kode app bebas API Node agar tetap kompatibel Workers.
+- Konsekuensi: deployment Workers tetap perlu wrangler dan secret provider sendiri.
+
+## ADR-011: Vote dipisah per tabel target
+
+- Status: Accepted
+- Konteks: `votes` polymorphic tidak dapat ditegakkan foreign key-nya oleh PostgreSQL.
+- Keputusan: gunakan `discussion_votes` dan `reply_votes` dengan composite primary key.
+- Konsekuensi: integritas referensial terjaga; query agregat perlu union atau view saat fitur vote diaktifkan.
+
+## ADR-012: Auth lokal dev-only sebelum Supabase Auth
+
+- Status: Accepted (sementara, diganti M2-penuh saat Supabase tersedia)
+- Konteks: milestone M2 butuh signup/login/session, tetapi project Supabase belum dibuat.
+- Keputusan: implementasikan provider auth lokal di API (scrypt + JWT HS256 via `hono/jwt`, cookie sesi `HttpOnly` di web) dengan bentuk kontrak yang meniru Supabase Auth (token Bearer, `GET /v1/me`).
+- Konsekuensi: kredensial demo seed (`password123`) hanya untuk dev; secret JWT dev tidak untuk produksi; email verification/reset password ditunda sampai ada email provider; migrasi ke Supabase Auth hanya mengganti verifikasi token tanpa mengubah kontrak web.
+
+## ADR-013: Snapshot laporan & audit moderasi di sisi API
+
+- Status: Accepted
+- Konteks: konten yang dilaporkan bisa dihapus pemiliknya sebelum moderator meninjau; tindakan moderasi harus dapat diaudit.
+- Keputusan: setiap laporan menyimpan snapshot (judul/kutipan) saat dibuat; setiap aksi hide/lock/restore/status/role mencatat `moderation_actions` dengan alasan wajib.
+- Konsekuensi: antrean tetap bermakna walau konten hilang; alasan wajib (min. 3 karakter) memaksa akuntabilitas; store lokal M3 diganti tabel SQL tanpa mengubah kontrak.
+
+## ADR-014: Engagement M4 — reputasi, badge, tanpa notifikasi
+
+- Status: Accepted
+- Konteks: milestone M4 meminta engagement; notifikasi in-app berisiko menjadi beban tanpa kebutuhan terukur.
+- Keputusan:
+  - Reputasi = jumlah event tervalidasi: diskusi terbit +5, balasan +3, jawaban diterima +15 (penulis), menandai jawaban +2. Tanpa pengurangan poin agar sederhana.
+  - Badge turunan (tanpa tabel): penanya, penjawab, kontributor (≥5 balasan), solusi-diterima, diskusi-populer (diskusi sendiri ≥5 balasan).
+  - Voting hanya pada konten published (locked/draft/hidden ditolak); idempoten via unique constraint.
+  - Search lokal memakai pencocokan AND multi-istilah; di Supabase dilayani indeks GIN `discussions_search_idx`.
+  - In-app notifications sengaja DITUNDA sampai ada kebutuhan nyata (sesuai catatan roadmap).
+- Konsekuensi: tidak ada leaderboard; reputasi tampil di profil dan direktori sebagai konteks, bukan kompetisi.

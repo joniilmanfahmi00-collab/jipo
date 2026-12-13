@@ -1,0 +1,129 @@
+# Product & Engineering Roadmap
+
+Roadmap berbasis milestone. Estimasi waktu bersifat indikatif dan harus
+disesuaikan dengan kapasitas pengerjaan.
+
+## M0 --- Product foundation
+
+Tujuan: keputusan dasar jelas sebelum coding besar.
+
+- [ ] Tentukan nama brand dan domain.
+- [ ] Finalisasi kategori awal.
+- [ ] Finalisasi kebijakan komunitas.
+- [ ] Pilih Markdown atau rich text.
+- [ ] Pilih strategi auth dan session.
+- [ ] Buat repository monorepo.
+- [ ] Setup lint, format, typecheck, test.
+- [ ] Buat environment local, preview, production.
+- [ ] Buat Supabase development project.
+- [ ] Buat Cloudflare Worker development.
+
+Exit criteria: - Dokumen keputusan disetujui. - Aplikasi web dan API
+dapat dijalankan lokal. - CI dasar hijau.
+
+## M1 --- Core platform
+
+Tujuan: pengunjung dapat membaca diskusi publik.
+
+- [x] Setup SvelteKit.
+- [x] Setup Hono.
+- [x] Setup shared contracts.
+- [x] Setup database migration.
+- [x] Seed kategori dan tag dasar.
+- [x] Implementasi public discussion list.
+- [x] Implementasi detail diskusi.
+- [x] Implementasi kategori dan tag.
+- [x] Implementasi pagination.
+- [x] Implementasi SSR dan metadata.
+- [x] Implementasi sitemap dan robots.
+- [x] Implementasi responsive UI.
+
+Exit criteria: - Anonymous read bekerja. - Draft/hidden content tidak
+terlihat publik. - Halaman diskusi memiliki metadata unik. - Tidak ada
+secret pada client bundle.
+
+## M2 --- Membership & contribution
+
+Tujuan: anggota dapat berkontribusi.
+
+- [x] Auth lokal dev-only signup/login/logout (pengganti sementara Supabase Auth, lihat ADR-012).
+- [ ] Supabase Auth signup/login/logout (menggantikan auth lokal saat project Supabase tersedia).
+- [ ] Email verification/reset password (menunggu Supabase Auth / email provider).
+- [x] Username dan profil.
+- [x] Create discussion.
+- [x] Edit/delete own discussion.
+- [x] Create reply.
+- [x] Edit/delete own reply.
+- [x] Return URL setelah login.
+- [x] Validasi server-side.
+- [x] Rate limiting.
+- [x] Turnstile pada titik rawan abuse (infrastruktur verify siap; dilewati saat secret belum diset di dev).
+
+Exit criteria: - Semua write membutuhkan autentikasi. - Ownership check
+diuji. - Form error dan loading state jelas.
+
+## M3 --- Trust & moderation
+
+Tujuan: komunitas aman untuk dibuka ke publik.
+
+- [x] Report discussion/reply.
+- [x] Moderation queue.
+- [x] Moderator role.
+- [x] Hide/lock/restore.
+- [x] Audit log.
+- [x] Community guidelines.
+- [x] Privacy policy dan terms.
+- [x] Abuse tests.
+- [x] Backup/restore drill.
+
+Exit criteria: - Moderator dapat menangani laporan. - Tindakan sensitif
+tercatat. - Jalur kontak dan banding tersedia.
+
+## M4 --- Engagement
+
+Tujuan: meningkatkan kualitas kontribusi.
+
+- [x] Upvote.
+- [x] Bookmark.
+- [x] Accepted answer.
+- [x] Reputation events.
+- [x] Badges sederhana.
+- [x] Search PostgreSQL FTS (indeks GIN di migration; lokal memakai pencocokan multi-istilah AND).
+- [x] Member directory.
+- [ ] In-app notifications bila dibutuhkan (sengaja ditunda — lihat ADR-014).
+
+Jangan menambah semua fitur jika belum ada kebutuhan nyata.
+
+## M5 --- Public launch
+
+- [ ] Closed beta dengan kontributor awal.
+- [ ] Perbaiki onboarding.
+- [ ] Seed diskusi berkualitas secara transparan.
+- [ ] Uji performa dan aksesibilitas.
+- [ ] Uji SEO.
+- [ ] Uji keamanan.
+- [ ] Pasang analytics privacy-conscious.
+- [ ] Siapkan prosedur incident response.
+- [ ] Launch bertahap.
+
+## M6 --- Monetization & scaling
+
+- [ ] Evaluasi traffic dan biaya aktual.
+- [ ] Evaluasi Adsterra dan format iklannya.
+- [ ] Uji satu slot iklan non-intrusif.
+- [ ] Pantau Core Web Vitals.
+- [ ] Sediakan kill-switch iklan.
+- [ ] Evaluasi kuota Netlify, Workers, dan Supabase.
+- [ ] Upgrade hanya jika metrik menunjukkan kebutuhan.
+- [ ] Evaluasi sponsor komunitas yang relevan.
+
+## Prioritas non-fungsional
+
+- [ ] Accessibility.
+- [ ] Mobile usability.
+- [ ] Security.
+- [ ] Reliability.
+- [ ] Observability.
+- [ ] Database backup.
+- [ ] Performance budgets.
+- [ ] Documentation.

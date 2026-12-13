@@ -1,0 +1,18 @@
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+/**
+ * Environment web yang dibaca saat runtime (bukan di-inline saat build).
+ * Diakses lewat `$app/env/public`.
+ */
+export const variables = defineEnvVars({
+  PUBLIC_API_BASE_URL: {
+    public: true,
+    schema: (value) => value ?? 'http://localhost:8787',
+    description: 'Base URL API JIPO yang dipakai untuk fetch server-side.',
+  },
+  PUBLIC_SITE_URL: {
+    public: true,
+    schema: (value) => value ?? 'http://localhost:5173',
+    description: 'URL kanonis situs untuk metadata SEO, sitemap, dan robots.',
+  },
+});
