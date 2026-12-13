@@ -94,10 +94,22 @@ status jika keputusan dievaluasi ulang.
 
 ## ADR-012: Auth lokal dev-only sebelum Supabase Auth
 
-- Status: Accepted (sementara, diganti M2-penuh saat Supabase tersedia)
+- Status: Superseded sebagian oleh ADR-017 (provider switch; lokal tetap untuk dev/test)
 - Konteks: milestone M2 butuh signup/login/session, tetapi project Supabase belum dibuat.
-- Keputusan: implementasikan provider auth lokal di API (scrypt + JWT HS256 via `hono/jwt`, cookie sesi `HttpOnly` di web) dengan bentuk kontrak yang meniru Supabase Auth (token Bearer, `GET /v1/me`).
-- Konsekuensi: kredensial demo seed (`password123`) hanya untuk dev; secret JWT dev tidak untuk produksi; email verification/reset password ditunda sampai ada email provider; migrasi ke Supabase Auth hanya mengganti verifikasi token tanpa mengubah kontrak web.
+- Keputusan awal: provider auth lokal di API (scrypt + JWT HS256 via `hono/jwt`, cookie sesi `HttpOnly` di web).
+- Konsekuensi: kredensial demo seed (`password123`) hanya untuk dev; migrasi ke Supabase Auth hanya mengganti verifikasi token tanpa mengubah kontrak web.
+
+## ADR-017: Migrasi Supabase Auth via provider switch (tanpa service role)
+
+- Status: Accepted (implementasi selesai, verifikasi live menunggu dashboard)
+- Konteks: project Supabase dev sudah ada dengan tabel + RLS.
+- Keputusan:
+  - `AUTH_PROVIDER=local|supabase` (`apps/api/.env`); default `local` agar dev & CI deterministik.
+  - Mode supabase: signup/login via Supabase Auth API, verifikasi token via `auth.getUser` (mendukung HS256 legacy maupun JWT signing keys baru), data via PostgREST dengan JWT milik user — RLS menegakkan akses, TANPA service role key.
+  - Gap RLS ditutup migration `0004_auth_gaps.sql` (GRANT author-delete, dedupe reputasi, fungsi `award_reputation` / `member_directory_stats` / `vote_counts` / `reputation_of`).
+  - Login mode supabase memakai email (Supabase butuh email untuk sign-in; username tetap untuk tampilan).
+  - "Confirm email" dimatikan untuk dev; bila aktif, signup mengembalikan 202 + halaman web menampilkan instruksi cek email.
+- Konsekuensi: tidak ada secret tambahan di backend; verifikasi per-request via Auth API (bisa dioptimasi cache/JWKS nanti); test live di-gate env agar CI tetap hijau tanpa kredensial.
 
 ## ADR-013: Snapshot laporan & audit moderasi di sisi API
 

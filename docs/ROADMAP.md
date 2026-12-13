@@ -47,8 +47,8 @@ secret pada client bundle.
 Tujuan: anggota dapat berkontribusi.
 
 - [x] Auth lokal dev-only signup/login/logout (pengganti sementara Supabase Auth, lihat ADR-012).
-- [ ] Supabase Auth signup/login/logout (menggantikan auth lokal saat project Supabase tersedia).
-- [ ] Email verification/reset password (menunggu Supabase Auth / email provider).
+- [x] Supabase Auth signup/login/logout (provider switch `AUTH_PROVIDER`, kode + live test siap, ADR-017).
+- [ ] Email verification/reset password (matikan "Confirm email" untuk dev; alur 202 + info verifikasi sudah ditangani web).
 - [x] Username dan profil.
 - [x] Create discussion.
 - [x] Edit/delete own discussion.

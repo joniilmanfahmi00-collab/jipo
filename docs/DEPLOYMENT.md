@@ -50,11 +50,21 @@ Variabel web dideklarasikan dan divalidasi di `apps/web/src/env.ts`.
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` hanya bila dibutuhkan.
+- `SUPABASE_SERVICE_ROLE_KEY` hanya bila dibutuhkan (runtime normal TIDAK perlu — pakai user JWT + RLS).
 - `TURNSTILE_SECRET_KEY`
 - `ALLOWED_ORIGINS`
-- `AUTH_JWT_SECRET` (auth lokal dev-only; minimal 16 karakter; wajib diganti di produksi, tidak dipakai lagi setelah migrasi Supabase Auth).
+- `AUTH_PROVIDER` (`local` default | `supabase`)
+- `AUTH_JWT_SECRET` (hanya mode `local`; minimal 16 karakter; jangan commit nilai produksi)
 - `PORT` (default 8787, dev lokal).
+
+### Catatan Supabase Auth (dev)
+
+- Migration yang wajib sudah di-Run berurutan: `0001` → `0002` → `0003` → `0004`.
+- Matikan **Confirm email** (Auth → Sign In/Up) untuk pengembangan lokal.
+  Bila aktif, signup mengembalikan 202 dan web menampilkan instruksi cek email.
+- Rate limit Auth bawaan bisa memblokir pengujian signup beruntun; naikkan
+  bila perlu di Auth → Rate Limits, atau beri jeda antar pengujian.
+- Hapus user-user test (`jipo.live.*@gmail.com`) via dashboard (Authentication → Users).
 
 Jangan menambahkan secret ke variabel dengan prefix `PUBLIC_` atau
 `VITE_`.
