@@ -8,6 +8,6 @@
   "vars": {
     "AUTH_PROVIDER": "supabase",
     "ALLOWED_ORIGINS": "http://localhost:5173",
-    "SITE_URL": "http://localhost:5173"
-  }
+    "SITE_URL": "http://localhost:5173",
+  },
 }
