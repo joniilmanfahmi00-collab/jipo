@@ -99,6 +99,11 @@ Web SvelteKit dideploy sebagai Worker dengan `@sveltejs/adapter-cloudflare`
   `PUBLIC_UMAMI_WEBSITE_ID=63b2c70f-428e-4032-9341-a511871b35ea`,
   service binding `API`.
 - Analytics: Umami (script dimuat hanya bila kedua var diisi; mati di dev).
+- Turnstile: widget aktif di form signup/tulis/balas/lapor
+  (`PUBLIC_TURNSTILE_SITE_KEY`), secret terpasang di Worker API.
+- R2 avatar: bucket `jipo-avatars`, public URL `r2.dev`; 5 secret
+  (`R2_*`) terpasang di Worker API dan diverifikasi (upload 1x1 PNG →
+  objek publik 200 → `avatarUrl` tersimpan di profil).
 - Verifikasi: beranda, /discussions, /categories, /tags, /members, /login,
   /about, /sitemap.xml, /robots.txt → 200; kategori dirender dari Supabase.
 - Netlify sudah dihapus (situs lama 404).
