@@ -19,6 +19,7 @@ export default defineConfig({
       PUBLIC_SITE_URL: bindings.text('https://forum.joniilmanpahmi.online'),
       PUBLIC_UMAMI_URL: bindings.text('https://cloud.umami.is'),
       PUBLIC_UMAMI_WEBSITE_ID: bindings.text('63b2c70f-428e-4032-9341-a511871b35ea'),
+      PUBLIC_TURNSTILE_SITE_KEY: bindings.text('0x4AAAAAAGtWjXU04yIN1pGD'),
       API: bindings.worker({ worker: 'jipo-api' }),
     },
   },
