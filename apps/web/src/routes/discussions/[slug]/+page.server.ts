@@ -117,7 +117,10 @@ export const actions: Actions = {
       {
         method: 'POST',
         token: locals.token,
-        body: { body },
+        body: {
+          body,
+          turnstileToken: String(form.get('turnstileToken') ?? '') || undefined,
+        },
       },
     );
     if (!result.ok) {
@@ -195,6 +198,7 @@ export const actions: Actions = {
         targetId: discussionId,
         reasonCode,
         details: details || undefined,
+        turnstileToken: String(form.get('turnstileToken') ?? '') || undefined,
       },
     });
     if (!result.ok) {
@@ -215,7 +219,13 @@ export const actions: Actions = {
     const result = await callApi(fetch, PUBLIC_API_BASE_URL, '/v1/reports', {
       method: 'POST',
       token: locals.token,
-      body: { targetType: 'reply', targetId: replyId, reasonCode, details: details || undefined },
+      body: {
+        targetType: 'reply',
+        targetId: replyId,
+        reasonCode,
+        details: details || undefined,
+        turnstileToken: String(form.get('turnstileToken') ?? '') || undefined,
+      },
     });
     if (!result.ok) {
       return fail(400, {

@@ -34,7 +34,11 @@ export const actions: Actions = {
     const result = await callApi<DiscussionDetail>(fetch, PUBLIC_API_BASE_URL, '/v1/discussions', {
       method: 'POST',
       token: locals.token,
-      body: { ...values, tags: parseTagsInput(tagsRaw) },
+      body: {
+        ...values,
+        tags: parseTagsInput(tagsRaw),
+        turnstileToken: String(form.get('turnstileToken') ?? '') || undefined,
+      },
     });
 
     if (!result.ok || !result.data) {

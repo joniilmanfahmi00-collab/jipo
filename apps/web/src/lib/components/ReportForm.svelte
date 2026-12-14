@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Turnstile from './Turnstile.svelte';
+
   const REASONS = [
     { value: 'spam', label: 'Spam atau promosi tidak relevan' },
     { value: 'harassment', label: 'Pelecehan atau ujaran kebencian' },
@@ -49,6 +51,7 @@
       placeholder="Konteks tambahan untuk moderator…"
       class="w-full rounded-lg border border-line bg-surface px-2 py-1.5 text-sm outline-none focus:border-accent"
     ></textarea>
+    <Turnstile action="report" />
     <button
       type="submit"
       class="mt-2 rounded-lg border border-red-200 bg-surface px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"

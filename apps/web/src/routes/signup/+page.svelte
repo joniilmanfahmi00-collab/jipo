@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import Seo from '#lib/components/Seo.svelte';
+  import Turnstile from '#lib/components/Turnstile.svelte';
 
   let { data, form } = $props();
   let pending = $state(false);
@@ -113,6 +114,8 @@
           {form.fieldErrors.password}
         </p>{/if}
     </div>
+
+    <Turnstile action="signup" />
 
     <button
       type="submit"

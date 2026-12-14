@@ -4,6 +4,7 @@
   import MarkdownEditor from '#lib/components/MarkdownEditor.svelte';
   import Seo from '#lib/components/Seo.svelte';
   import TagInput from '#lib/components/TagInput.svelte';
+  import Turnstile from '#lib/components/Turnstile.svelte';
 
   let {
     data,
@@ -131,6 +132,8 @@
     {#if form?.fieldErrors?.body}<p class="mt-1 text-xs text-red-700">
         {form.fieldErrors.body}
       </p>{/if}
+
+    <Turnstile action="discussion" />
 
     <div class="flex items-center gap-3">
       <button

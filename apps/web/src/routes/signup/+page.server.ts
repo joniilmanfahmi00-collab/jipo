@@ -15,6 +15,7 @@ export const actions: Actions = {
   default: async ({ fetch, request, cookies, url }) => {
     const next = safeNext(url.searchParams.get('next'));
     const form = await request.formData();
+    const turnstileToken = String(form.get('turnstileToken') ?? '') || undefined;
     const values = {
       email: String(form.get('email') ?? '').trim(),
       username: String(form.get('username') ?? '').trim(),
@@ -33,7 +34,7 @@ export const actions: Actions = {
 
     const result = await callApi<AuthSession>(fetch, PUBLIC_API_BASE_URL, '/v1/auth/signup', {
       method: 'POST',
-      body: values,
+      body: { ...values, turnstileToken },
     });
 
     if (!result.ok || !result.data) {

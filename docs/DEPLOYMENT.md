@@ -90,16 +90,21 @@ Web SvelteKit dideploy sebagai Worker dengan `@sveltejs/adapter-cloudflare`
 
 - API: `jipo-api` di `https://jipo-api.nazilahsyifahikmatun.workers.dev`
   (secret: `SUPABASE_URL`, `SUPABASE_ANON_KEY`; vars: `AUTH_PROVIDER=supabase`,
-  `ALLOWED_ORIGINS=https://jipo-web.nazilahsyifahikmatun.workers.dev,https://jipo-forum.netlify.app,http://localhost:5173`,
-  `SITE_URL=https://jipo-web.nazilahsyifahikmatun.workers.dev`).
-- Web: `jipo-web` di `https://jipo-web.nazilahsyifahikmatun.workers.dev`
-  (vars publik di `cloudflare.config.ts`).
+  `ALLOWED_ORIGINS=https://forum.joniilmanpahmi.online,https://jipo-web.nazilahsyifahikmatun.workers.dev,http://localhost:5173`,
+  `SITE_URL=https://forum.joniilmanpahmi.online`).
+- Web: `jipo-web` di `https://forum.joniilmanpahmi.online` (domain custom;
+  juga `https://jipo-web.nazilahsyifahikmatun.workers.dev`). Vars publik di
+  `cloudflare.config.ts`: `PUBLIC_API_BASE_URL`, `PUBLIC_SITE_URL`,
+  `PUBLIC_UMAMI_URL=https://cloud.umami.is`,
+  `PUBLIC_UMAMI_WEBSITE_ID=63b2c70f-428e-4032-9341-a511871b35ea`,
+  service binding `API`.
+- Analytics: Umami (script dimuat hanya bila kedua var diisi; mati di dev).
 - Verifikasi: beranda, /discussions, /categories, /tags, /members, /login,
   /about, /sitemap.xml, /robots.txt → 200; kategori dirender dari Supabase.
-- Netlify (`https://jipo-forum.netlify.app`) sejen deploy lama; pertahankan
-  sampai Aa menghapusnya di dashboard.
+- Netlify sudah dihapus (situs lama 404).
 - Catatan teknis: `sanitize-html` wajib dibundel (`ssr.noExternal`) karena
-  `htmlparser2` ESM-only.
+  `htmlparser2` ESM-only; Worker tidak boleh fetch Worker lain via URL publik
+  di zone yang sama (error 1042) - wajib service binding.
 
 ## 6. Supabase
 

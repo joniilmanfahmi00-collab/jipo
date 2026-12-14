@@ -25,4 +25,9 @@ export const variables = defineEnvVars({
     schema: (value) => value || undefined,
     description: 'Website ID Umami (opsional; analytics mati bila kosong).',
   },
+  PUBLIC_TURNSTILE_SITE_KEY: {
+    public: true,
+    schema: (value) => value || undefined,
+    description: 'Site key Turnstile (opsional; widget anti-bot tampil bila diisi).',
+  },
 });

@@ -5,6 +5,7 @@
   import ReportForm from '#lib/components/ReportForm.svelte';
   import Seo from '#lib/components/Seo.svelte';
   import TagPill from '#lib/components/TagPill.svelte';
+  import Turnstile from '#lib/components/Turnstile.svelte';
   import VoteButton from '#lib/components/VoteButton.svelte';
   import { formatDate, formatNumber } from '#lib/format';
 
@@ -340,6 +341,7 @@
           minlength={2}
           maxlength={30000}
         />
+        <Turnstile action="reply" />
         <button
           type="submit"
           disabled={replyPending}
