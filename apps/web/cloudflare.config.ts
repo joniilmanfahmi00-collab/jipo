@@ -16,7 +16,7 @@ export default defineConfig({
     observability: { enabled: true },
     env: {
       PUBLIC_API_BASE_URL: bindings.text('https://jipo-api.nazilahsyifahikmatun.workers.dev'),
-      PUBLIC_SITE_URL: bindings.text('https://jipo-web.nazilahsyifahikmatun.workers.dev'),
+      PUBLIC_SITE_URL: bindings.text('https://forum.joniilmanpahmi.online'),
       API: bindings.worker({ worker: 'jipo-api' }),
     },
   },
