@@ -6,6 +6,7 @@ node_modules/
 build/
 dist/
 .netlify/
+.cloudflare/
 .wrangler/
 
 # tests

@@ -10,15 +10,15 @@ gunakan database produksi untuk eksperimen migration.
 
 ### Matriks environment (M0)
 
-| Kebutuhan   | Local                           | Preview                         | Production                   |
-| ----------- | ------------------------------- | ------------------------------- | ---------------------------- |
-| Web hosting | `pnpm dev` (:5173)              | Netlify Deploy Preview          | Netlify (branch main)        |
-| API hosting | `pnpm dev` (:8787)              | `wrangler dev` / worker staging | Cloudflare Workers           |
-| Database    | Seed in-memory                  | Supabase project staging        | Supabase project production  |
-| Env web     | `.env` (contoh: `.env.example`) | Netlify Deploy Preview context  | Netlify Production context   |
-| Env API     | `.env`                          | `wrangler secret` staging       | `wrangler secret` production |
-| Auth        | Lokal dev-only                  | Supabase Auth (staging)         | Supabase Auth                |
-| Turnstile   | Dilewati                        | Test keys Cloudflare            | Production keys              |
+| Kebutuhan   | Local                           | Preview                       | Production                       |
+| ----------- | ------------------------------- | ----------------------------- | -------------------------------- |
+| Web hosting | `pnpm dev` (:5173)              | `cf deploy` (preview)         | Cloudflare Workers (`cf deploy`) |
+| API hosting | `pnpm dev` (:8787)              | `wrangler deploy` staging     | Cloudflare Workers               |
+| Database    | Seed in-memory                  | Supabase project staging      | Supabase project production      |
+| Env web     | `.env` (contoh: `.env.example`) | `cloudflare.config.ts` (mode) | `cloudflare.config.ts`           |
+| Env API     | `.env`                          | `wrangler secret` staging     | `wrangler secret` production     |
+| Auth        | Lokal dev-only                  | Supabase Auth (staging)       | Supabase Auth                    |
+| Turnstile   | Dilewati                        | Test keys Cloudflare          | Production keys                  |
 
 File `.env` tidak pernah di-commit (lihat `.gitignore`). Nilai secret
 diatur lewat dashboard provider masing-masing environment.
@@ -27,8 +27,7 @@ diatur lewat dashboard provider masing-masing environment.
 
 - Node.js versi LTS yang didukung toolchain.
 - pnpm.
-- Akun Netlify.
-- Akun Cloudflare.
+- Akun Cloudflare (Workers, Turnstile, R2, domain).
 - Project Supabase.
 - Repository Git.
 
@@ -71,51 +70,36 @@ Variabel web dideklarasikan dan divalidasi di `apps/web/src/env.ts`.
 Jangan menambahkan secret ke variabel dengan prefix `PUBLIC_` atau
 `VITE_`.
 
-## 4. Netlify
+## 4. Cloudflare Workers (web + API)
 
-- Hubungkan repository.
-- Atur base directory/build command sesuai monorepo.
-- Gunakan adapter Netlify SvelteKit.
-- Atur environment variables per context.
-- Aktifkan deploy preview.
-- Pasang custom domain dan HTTPS.
-- Periksa build output dan function logs.
+Web SvelteKit dideploy sebagai Worker dengan `@sveltejs/adapter-cloudflare`
+(static assets + SSR) memakai CLI `cf`:
 
-Jangan mengasumsikan semua kuota Free akan selalu sama. Periksa pricing
-dan usage dashboard sebelum launch.
-
-## 5. Cloudflare Workers
-
-- Deploy Hono dengan adapter/entrypoint Workers.
-- Konfigurasi `wrangler.toml` atau `wrangler.jsonc`.
-- Simpan secret melalui mekanisme secret provider, bukan file
-  repository.
-- Atur route atau subdomain API, misalnya `api.example.com`.
-- Batasi CORS ke domain web yang sah.
-- Uji worker lokal sebelum deploy.
+- Konfigurasi: `apps/web/cloudflare.config.ts` (nama worker, vars, service
+  binding `API`).
+- Build + deploy: `pnpm --filter @jipo/web build` lalu `npx cf deploy` dari
+  `apps/web` (atau `cf deploy` setelah `cf auth login`).
+- API Hono tetap memakai `wrangler.jsonc` + `npx wrangler deploy`.
+- Secret API disimpan via `wrangler secret`, bukan file repository.
+- Service binding wajib: Worker tidak boleh fetch Worker lain via URL
+  publik pada zone yang sama (error 1042); `handleFetch` di
+  `hooks.server.ts` mengarahkan panggilan API lewat binding `API`.
+- Jangan mengasumsikan kuota Free selalu sama; periksa dashboard Cloudflare.
 
 ### Status deploy (Des 2026)
 
-- Worker dev/produksi awal: `jipo-api` di
-  `https://jipo-api.nazilahsyifahikmatun.workers.dev`.
-- Secret yang sudah dipasang via `wrangler secret`: `SUPABASE_URL`,
-  `SUPABASE_ANON_KEY`.
-- Vars di `wrangler.jsonc`: `AUTH_PROVIDER=supabase`,
-  `ALLOWED_ORIGINS=https://jipo-forum.netlify.app,http://localhost:5173`,
-  `SITE_URL=https://jipo-forum.netlify.app`.
-- Verifikasi API: `GET /v1/health` → `200 ok`; `GET /v1/categories` → 13;
-  `GET /v1/tags` → 14; tulis anonim → 401.
-- Web: `https://jipo-forum.netlify.app` (site ID
-  `c00cee60-17f1-4769-a3f3-16ecc84d8668`, config di `apps/web/netlify.toml`).
-  Deploy sukses dan **publik** (SSO tim Netlify dimatikan via dashboard).
-  Catatan: `sanitize-html` wajib dibundel (`ssr.noExternal` di
-  `vite.config.ts`) karena `htmlparser2` ESM-only; tanpa itu fungsi
-  Netlify gagal `ERR_REQUIRE_ESM` (502).
-- Env web di Netlify (production): `PUBLIC_API_BASE_URL`,
-  `PUBLIC_SITE_URL`.
-- Uji produksi: beranda, /discussions, /categories, /tags, /members,
-  /login, /about, /sitemap.xml, /robots.txt → 200; kategori dirender dari
-  Supabase.
+- API: `jipo-api` di `https://jipo-api.nazilahsyifahikmatun.workers.dev`
+  (secret: `SUPABASE_URL`, `SUPABASE_ANON_KEY`; vars: `AUTH_PROVIDER=supabase`,
+  `ALLOWED_ORIGINS=https://jipo-web.nazilahsyifahikmatun.workers.dev,https://jipo-forum.netlify.app,http://localhost:5173`,
+  `SITE_URL=https://jipo-web.nazilahsyifahikmatun.workers.dev`).
+- Web: `jipo-web` di `https://jipo-web.nazilahsyifahikmatun.workers.dev`
+  (vars publik di `cloudflare.config.ts`).
+- Verifikasi: beranda, /discussions, /categories, /tags, /members, /login,
+  /about, /sitemap.xml, /robots.txt → 200; kategori dirender dari Supabase.
+- Netlify (`https://jipo-forum.netlify.app`) sejen deploy lama; pertahankan
+  sampai Aa menghapusnya di dashboard.
+- Catatan teknis: `sanitize-html` wajib dibundel (`ssr.noExternal`) karena
+  `htmlparser2` ESM-only.
 
 ## 6. Supabase
 

@@ -7,7 +7,7 @@
   "observability": { "enabled": true },
   "vars": {
     "AUTH_PROVIDER": "supabase",
-    "ALLOWED_ORIGINS": "https://jipo-forum.netlify.app,http://localhost:5173",
-    "SITE_URL": "https://jipo-forum.netlify.app",
+    "ALLOWED_ORIGINS": "https://jipo-web.nazilahsyifahikmatun.workers.dev,https://jipo-forum.netlify.app,http://localhost:5173",
+    "SITE_URL": "https://jipo-web.nazilahsyifahikmatun.workers.dev",
   },
 }

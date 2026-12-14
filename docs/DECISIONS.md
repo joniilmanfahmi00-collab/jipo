@@ -151,7 +151,14 @@ status jika keputusan dievaluasi ulang.
 - Keputusan: form cari inline di header (desktop), sidebar drawer via checkbox CSS-only (jalan tanpa JS) di mobile; aksi Tulis/Moderasi/Profil tetap kanan.
 - Konsekuensi: satu pola navigasi untuk semua ukuran layar; tidak ada dependensi JS tambahan.
 
-## ADR-019: Tag koma + preview Markdown client-side + avatar R2
+## ADR-019: Web hosting pindah ka Cloudflare Workers
+
+- Status: Accepted
+- Konteks: Netlify Free (akun énggal) ukur 300 kredit/bulan (±15 GB bandwidth atanapi ±20 deploy); Cloudflare langkung berehan pikeun bandwidth (unlimited) sareng builds (500/bulan), sareng akun Cloudflare tos dipaké pikeun API.
+- Keputusan: web SvelteKit dideploy ka Cloudflare Workers (`adapter-cloudflare` + CLI `cf`), nganggo service binding ka Worker API.
+- Konsekuensi: Netlify henteu dianggo deui (situs lami tiasa dipupus); Workers Free ngawatesan 10 ms CPU/invocation kanggo SSR (upgrade $5/bulan lamun perlu); Worker teu tiasa fetch Worker séjén via URL publik dina zone anu sami (error 1042) - wajib service binding.
+
+## ADR-020: Tag koma + preview Markdown client-side + avatar R2
 
 - Status: Accepted
 - Konteks: checkbox tag tidak scalable; editor tanpa pratinjau; profil tanpa foto.

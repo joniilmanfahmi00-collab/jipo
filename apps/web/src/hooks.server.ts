@@ -1,6 +1,25 @@
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle, HandleFetch } from '@sveltejs/kit/hooks';
+import { env } from 'cloudflare:workers';
 import { PUBLIC_API_BASE_URL } from '$app/env/public';
 import { SESSION_COOKIE } from '#lib/server/session';
+
+/**
+ * Di Cloudflare, Worker tidak boleh fetch Worker lain via URL publik pada
+ * zone yang sama (error 1042). Bila service binding `API` tersedia,
+ * arahkan semua panggilan ke API base URL melalui binding tersebut.
+ * Binding dibaca dari `cloudflare:workers` (cara resmi adapter).
+ */
+export const handleFetch: HandleFetch = async ({ request, fetch }) => {
+  const binding = (
+    env as unknown as {
+      API?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+    }
+  ).API;
+  if (binding && request.url.startsWith(PUBLIC_API_BASE_URL)) {
+    return binding.fetch(request);
+  }
+  return fetch(request);
+};
 
 /**
  * Baca sesi dari cookie httpOnly dan isi `event.locals`.

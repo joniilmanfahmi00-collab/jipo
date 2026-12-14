@@ -1,3 +1,4 @@
+import { PUBLIC_SITE_URL } from '$app/env/public';
 import type { Cookies } from '@sveltejs/kit';
 
 export const SESSION_COOKIE = 'jipo_session';
@@ -8,7 +9,9 @@ export function setSessionCookie(cookies: Cookies, token: string): void {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    // Berbasis URL situs (bukan process.env.NODE_ENV yang tidak tersedia di
+    // runtime Workers).
+    secure: PUBLIC_SITE_URL.startsWith('https://'),
     maxAge: SEVEN_DAYS_SECONDS,
   });
 }

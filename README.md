@@ -33,7 +33,7 @@ mengganggu konten atau merusak kepercayaan komunitas.
 | Database         | Supabase PostgreSQL                          |
 | Authentication   | Supabase Auth                                |
 | File storage     | Supabase Storage (opsional pada MVP)         |
-| Frontend hosting | Netlify                                      |
+| Frontend hosting | Cloudflare Workers (static assets + SSR)     |
 | API hosting      | Cloudflare Workers                           |
 | Bot protection   | Cloudflare Turnstile                         |
 | Analytics        | Umami atau analytics privacy-friendly setara |
