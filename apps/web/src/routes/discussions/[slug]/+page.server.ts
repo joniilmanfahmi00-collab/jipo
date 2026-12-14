@@ -35,6 +35,9 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
     '@context': 'https://schema.org',
     '@type': 'DiscussionForumPosting',
     headline: discussion.title,
+    // Google mewajibkan salah satu dari text/image/video untuk
+    // DiscussionForumPosting. `text` = ringkasan teks polos dari isi.
+    text: discussion.excerpt,
     datePublished: discussion.publishedAt,
     author: {
       '@type': 'Person',

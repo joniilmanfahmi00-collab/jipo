@@ -111,8 +111,8 @@ Ada praktik lain yang kalian pakai untuk menguji policy?
 **ISINA**
 
 ```markdown
-Kami memindahkan autentikasi dari `localStorage` ke cookie server-side di
-SvelteKit. Beberapa hal yang masih saya timbang:
+Ane mindahin autentikasi dari `localStorage` ke cookie server-side di
+SvelteKit. Beberapa hal yang masih ane timbang:
 
 - Apakah access token sebaiknya disimpan di cookie `HttpOnly`?
 - Bagaimana pola refresh yang aman di `hooks.server.ts`?
