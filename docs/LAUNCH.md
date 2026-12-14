@@ -24,6 +24,9 @@ bukan pura-pura organik. Tandai akun penulis sebagai maintainer/admin.
 
 ### Paket seed awal (10 topik, sesuaikan sebelum posting)
 
+Siap-pakai: `seed/10-diskusi-awal.md` (judul, kategori, tag, dan isi Markdown
+lengkap untuk tiap topik).
+
 1. **Backend** — "Kapan memakai GIN index untuk PostgreSQL full-text search?" (sertakan EXPLAIN ANALYZE).
 2. **Backend** — "Supabase RLS: pola public read, member write" (sertakan policy SQL).
 3. **Frontend** — "Cara aman menyimpan token sesi di SvelteKit?" (HttpOnly vs localStorage).
