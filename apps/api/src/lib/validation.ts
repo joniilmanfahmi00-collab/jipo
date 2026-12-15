@@ -45,11 +45,16 @@ const passwordSchema = z
   .min(PASSWORD_MIN_LENGTH, `Password minimal ${PASSWORD_MIN_LENGTH} karakter`)
   .max(PASSWORD_MAX_LENGTH, `Password maksimal ${PASSWORD_MAX_LENGTH} karakter`);
 
-const tagSlugSchema = z
+const tagInputSchema = z
   .string()
-  .min(1)
-  .max(40)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug tag tidak valid');
+  .trim()
+  .min(1, 'Tag tidak boleh kosong')
+  .max(40, 'Tag maksimal 40 karakter');
+
+const tagListSchema = z
+  .array(tagInputSchema)
+  .max(MAX_TAGS_PER_DISCUSSION, 'Maksimal 5 tag')
+  .default([]);
 
 export const signupSchema = z.object({
   email: emailSchema,
@@ -71,7 +76,7 @@ export const createDiscussionSchema = z.object({
     .min(TITLE_MIN_LENGTH, `Judul minimal ${TITLE_MIN_LENGTH} karakter`)
     .max(TITLE_MAX_LENGTH, `Judul maksimal ${TITLE_MAX_LENGTH} karakter`),
   category: z.string().min(1, 'Kategori wajib dipilih'),
-  tags: z.array(tagSlugSchema).max(MAX_TAGS_PER_DISCUSSION, 'Maksimal 5 tag').default([]),
+  tags: tagListSchema,
   body: z
     .string()
     .trim()
@@ -90,7 +95,7 @@ export const updateDiscussionSchema = z
       .max(TITLE_MAX_LENGTH, `Judul maksimal ${TITLE_MAX_LENGTH} karakter`)
       .optional(),
     category: z.string().min(1).optional(),
-    tags: z.array(tagSlugSchema).max(MAX_TAGS_PER_DISCUSSION, 'Maksimal 5 tag').optional(),
+    tags: tagListSchema.optional(),
     body: z
       .string()
       .trim()

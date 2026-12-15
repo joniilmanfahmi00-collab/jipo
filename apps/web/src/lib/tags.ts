@@ -1,15 +1,21 @@
-/** Parse input tag koma-menjadi-array: "typescript, svelte" -> ["typescript","svelte"]. */
+/**
+ * Parse input tag dipisah koma menjadi nama tag mentah:
+ * "AskJIPO, svelte" -> ["AskJIPO", "svelte"]
+ *
+ * Normalisasi (slug) dilakukan server API; web menyimpan teks asli agar nama
+ * tampilan tag baru tetap seperti yang diketik anggota.
+ */
 export function parseTagsInput(raw: string | null | undefined): string[] {
   if (!raw) return [];
   const seen = new Set<string>();
+  const result: string[] = [];
   for (const part of String(raw).split(',')) {
-    const tag = part
-      .trim()
-      .toLowerCase()
-      .replace(/^#+/, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-]/g, '');
-    if (tag.length > 0 && !seen.has(tag)) seen.add(tag);
+    const name = part.trim().replace(/^#+/, '').replace(/\s+/g, ' ').slice(0, 40);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(name);
   }
-  return [...seen];
+  return result;
 }

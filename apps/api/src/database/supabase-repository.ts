@@ -663,14 +663,26 @@ export async function categoryExists(slug: string): Promise<boolean> {
   return !!data;
 }
 
-export async function tagsExist(slugs: string[]): Promise<string | null> {
-  if (slugs.length === 0) return null;
-  const { data } = await getAnonClient().from('tags').select('slug').in('slug', slugs);
-  const known = new Set(((data ?? []) as Array<{ slug: string }>).map((t) => t.slug));
-  for (const slug of slugs) {
-    if (!known.has(slug)) return slug;
+/**
+ * Normalisasi input tag lalu ciptakan tag yang belum ada lewat RPC
+ * SECURITY DEFINER `ensure_tag` (policy RLS tags hanya mengizinkan admin
+ * menulis langsung). Balikkan slug kanonis tanpa duplikat.
+ */
+export async function ensureTags(inputs: string[], token?: string): Promise<string[]> {
+  if (inputs.length === 0) return [];
+  const client = token ? getUserClient(token) : getAnonClient();
+  const slugs: string[] = [];
+  for (const input of inputs) {
+    const { data, error } = await client.rpc('ensure_tag', { p_name: input });
+    if (error) {
+      // Jangan diam-diam membuang tag anggota bila RPC gagal (mis. migration
+      // 0005 belum dijalankan).
+      throw new Error(`Gagal memproses tag '${input}': ${error.message}`);
+    }
+    const slug = typeof data === 'string' ? data : null;
+    if (slug && !slugs.includes(slug)) slugs.push(slug);
   }
-  return null;
+  return slugs;
 }
 
 export async function createDiscussion(

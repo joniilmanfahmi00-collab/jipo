@@ -499,12 +499,36 @@ export function categoryExists(slug: string): boolean {
   return getStore().categories.some((category) => category.slug === slug && category.isActive);
 }
 
-export function tagsExist(slugs: string[]): string | null {
-  const known = new Set(getStore().tags.map((tag) => tag.slug));
-  for (const slug of slugs) {
-    if (!known.has(slug)) return slug;
+export function normalizeTag(input: string): { slug: string; name: string } | null {
+  const name = input.trim().replace(/^#+/, '').replace(/\s+/g, ' ').slice(0, 40);
+  if (!name) return null;
+  const slug = name
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  if (!slug) return null;
+  return { slug, name };
+}
+
+/**
+ * Normalisasi input tag anggota lalu ciptakan tag yang can aya.
+ * Tag nyaéta éntitas komunitas: nami tampilan dipikagaduh ti nu mimiti nyieun.
+ * Balikkeun slug kanonis (tanpa duplikat).
+ */
+export function ensureTags(inputs: string[], _token?: string): string[] {
+  const store = getStore();
+  const slugs: string[] = [];
+  for (const input of inputs) {
+    const normalized = normalizeTag(input);
+    if (!normalized) continue;
+    if (!store.tags.some((tag) => tag.slug === normalized.slug)) {
+      store.tags.push({ slug: normalized.slug, name: normalized.name, description: null });
+    }
+    if (!slugs.includes(normalized.slug)) slugs.push(normalized.slug);
   }
-  return null;
+  return slugs;
 }
 
 export function createDiscussion(input: NewDiscussion): DiscussionRecord {

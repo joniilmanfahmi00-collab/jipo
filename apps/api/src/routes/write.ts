@@ -9,6 +9,7 @@ import {
   createReply,
   deleteDiscussion,
   deleteReply,
+  ensureTags,
   getDiscussionById,
   getReplyById,
   getVisibleDiscussion,
@@ -16,7 +17,6 @@ import {
   removeBookmark,
   setAcceptedReply,
   setBookmark,
-  tagsExist,
   updateDiscussion,
   updateReply,
 } from '../database/provider';
@@ -72,10 +72,7 @@ writeRoutes.post('/discussions', requireAuth, async (c) => {
   if (!(await categoryExists(input.category))) {
     return validationError(c, 'Kategori tidak dikenal');
   }
-  const unknownTag = await tagsExist(input.tags);
-  if (unknownTag) {
-    return validationError(c, `Tag tidak dikenal: ${unknownTag}`);
-  }
+  const tagSlugs = await ensureTags(input.tags, bearer(c));
 
   const turnstile = await verifyTurnstile(input.turnstileToken, clientIp(c));
   if (!turnstile.ok) {
@@ -86,7 +83,7 @@ writeRoutes.post('/discussions', requireAuth, async (c) => {
     authorUsername: user.username,
     title: input.title,
     categorySlug: input.category,
-    tagSlugs: input.tags,
+    tagSlugs,
     body: input.body,
     status: input.status,
     token: bearer(c),
@@ -126,10 +123,6 @@ writeRoutes.patch('/discussions/:id', requireAuth, async (c) => {
   if (input.category !== undefined && !(await categoryExists(input.category))) {
     return validationError(c, 'Kategori tidak dikenal');
   }
-  if (input.tags !== undefined) {
-    const unknownTag = await tagsExist(input.tags);
-    if (unknownTag) return validationError(c, `Tag tidak dikenal: ${unknownTag}`);
-  }
 
   // Penulis tidak boleh mengubah status locked/hidden; hanya moderator.
   if (
@@ -141,13 +134,16 @@ writeRoutes.patch('/discussions/:id', requireAuth, async (c) => {
     return forbidden(c, 'Status diskusi hanya dapat diubah moderator');
   }
 
+  const resolvedTags =
+    input.tags !== undefined ? await ensureTags(input.tags, bearer(c)) : undefined;
+
   const updated = await updateDiscussion(
     discussion.id,
     {
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.body !== undefined ? { body: input.body } : {}),
       ...(input.category !== undefined ? { categorySlug: input.category } : {}),
-      ...(input.tags !== undefined ? { tagSlugs: input.tags } : {}),
+      ...(resolvedTags !== undefined ? { tagSlugs: resolvedTags } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
     },
     bearer(c),

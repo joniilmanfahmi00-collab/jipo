@@ -164,3 +164,10 @@ status jika keputusan dievaluasi ulang.
 - Konteks: checkbox tag tidak scalable; editor tanpa pratinjau; profil tanpa foto.
 - Keputusan: input tag koma + chip pratinjau + datalist saran (validasi tetap server-side, maks 5); editor Markdown dengan tab Tulis/Pratinjau (render marked + sanitize-html, gaya .prose-jipo); avatar JPG/PNG/WebP/GIF maks 2MB ke R2 (vatars/{userId}.{ext}), URL publik via R2_PUBLIC_BASE_URL, env-gated (503 bila tak dikonfigurasi).
 - Konsekuensi: UX menulis membaik; upload butuh kredensial R2 di server (tidak pernah ke browser); tanpa R2, avatar nonaktif dengan pesan jelas.
+
+## ADR-021: Tag bebas dibuat anggota (maks 5)
+
+- Status: Accepted
+- Konteks: tag hanya dari daftar database membuat anggota tidak bisa memberi topik baru; policy RLS tags hanya mengizinkan admin menulis langsung.
+- Keputusan: input tag berupa teks bebas; server menormalisasi (lowercase, spasi -> dash, hapus karakter tak valid, maks 40 karakter) dan membuat tag baru lewat RPC SECURITY DEFINER nsure_tag (migration 0005). Nama tampilan dipertahankan dari input pertama. Maksimal 5 tag per diskusi.
+- Konsekuensi: anggota bebas membuat topik; potensi tag duplikat/berantakan perlu moderasi (admin tetap dapat membersihkan). RPC gagal = request gagal eksplisit (bukan tag hilang diam-diam).

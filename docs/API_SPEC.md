@@ -45,6 +45,10 @@ kepada client.
 `GET /v1/discussions` menerima query opsional `limit`, `cursor`,
 `category`, `tag`, dan `author`.
 
+Field `tags` pada payload tulis menerima **teks bebas** (maks 40 karakter per
+tag, maks 5): tag dinormalisasi server menjadi slug dan tag baru otomatis
+dibuat (nama tampilan dari input pertama). Tag yang sudah ada dipakai ulang.
+
 Public endpoints tidak boleh mengembalikan draft, hidden content, email,
 token, atau data moderasi.
 

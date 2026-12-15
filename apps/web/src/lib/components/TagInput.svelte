@@ -23,16 +23,12 @@
   const parsed = $derived(
     value
       .split(',')
-      .map((tag) =>
-        tag
-          .trim()
-          .toLowerCase()
-          .replace(/^#+/, '')
-          .replace(/\s+/g, '-')
-          .replace(/[^a-z0-9-]/g, ''),
-      )
+      .map((tag) => tag.trim().replace(/^#+/, '').replace(/\s+/g, ' '))
       .filter((tag) => tag.length > 0)
-      .filter((tag, index, list) => list.indexOf(tag) === index),
+      .filter(
+        (tag, index, list) =>
+          list.findIndex((t) => t.toLowerCase() === tag.toLowerCase()) === index,
+      ),
   );
 
   const overLimit = $derived(parsed.length > max);
@@ -74,6 +70,8 @@
       {/if}
     </div>
   {:else}
-    <p class="mt-1 text-xs text-muted">Contoh: typescript, svelte, database</p>
+    <p class="mt-1 text-xs text-muted">
+      Tag bebas - tag anyar otomatis dibuat. Conto: typescript, svelte, askjipo
+    </p>
   {/if}
 </div>

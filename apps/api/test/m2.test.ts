@@ -227,7 +227,7 @@ describe('POST /v1/discussions (member write)', () => {
     expect(items.some((item) => item.slug === slug && item.status === 'draft')).toBe(true);
   });
 
-  it('validasi: tag tidak dikenal dan kategori salah ditolak', async () => {
+  it('kategori salah ditolak; tag baru otomatis dibuat anggota', async () => {
     const { token } = await signupAndLogin();
     const badCategory = await api('POST', '/v1/discussions', {
       token,
@@ -240,16 +240,25 @@ describe('POST /v1/discussions (member write)', () => {
     });
     expect(badCategory.response.status).toBe(400);
 
-    const badTag = await api('POST', '/v1/discussions', {
+    const withNewTag = await api('POST', '/v1/discussions', {
       token,
       body: {
-        title: 'Judul valid yang panjangnya sudah lebih dari dua belas',
+        title: 'Judul valid untuk menguji pembuatan tag baru bebas',
         category: 'backend-engineering',
-        tags: ['tag-tidak-ada'],
+        tags: ['AskJIPO', 'tag anyone'],
         body: 'Isi yang cukup panjang agar lolos validasi minimum dua puluh karakter.',
       },
     });
-    expect(badTag.response.status).toBe(400);
+    expect(withNewTag.response.status).toBe(201);
+    const tags = (withNewTag.body?.data as { tags: Array<{ slug: string; name: string }> }).tags;
+    expect(tags.map((tag) => tag.slug)).toEqual(['askjipo', 'tag-anyone']);
+    // Nama tampilan dipertahankan dari input pertama.
+    expect(tags.find((tag) => tag.slug === 'askjipo')?.name).toBe('AskJIPO');
+
+    // Tag tersedia di daftar publik dan bisa dipakai ulang.
+    const list = await api('GET', '/v1/tags');
+    const slugs = ((list.body?.data as Array<{ slug: string }>) ?? []).map((tag) => tag.slug);
+    expect(slugs).toContain('askjipo');
   });
 });
 
